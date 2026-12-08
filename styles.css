@@ -1,0 +1,13 @@
+/* Custom styles */
+.quarto-title .subtitle {
+  font-size: 1.15rem;
+  opacity: 0.8;
+}
+.quarto-grid-item {
+  border-radius: 10px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.quarto-grid-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}

@@ -1,0 +1,226 @@
+[
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "James McMillen",
+    "section": "",
+    "text": "I’m a physics PhD student at Northeastern University, working on quantum materials. My background spans experimental condensed-matter physics (ARPES, STM and thin-film growth), first-principles calculations and machine learning, and I enjoy problems where computation and experiment meet. I’m also a U.S. Army officer, commissioned through Army ROTC.\nGitHub Projects"
+  },
+  {
+    "objectID": "about.html#research-interests",
+    "href": "about.html#research-interests",
+    "title": "James McMillen",
+    "section": "Research interests",
+    "text": "Research interests\n\nQuantum materials and their electronic structure\nSpectroscopy of electronic and magnetic excitations\nComputational physics: Monte Carlo methods, optimization and numerical modeling\nMachine learning for physical data"
+  },
+  {
+    "objectID": "about.html#education",
+    "href": "about.html#education",
+    "title": "James McMillen",
+    "section": "Education",
+    "text": "Education\nPh.D. in Physics · Northeastern University · in progress\nB.S. in Physics and Mathematics, Minor in Military Science · University of Missouri–Columbia · 2023\nSumma cum laude, GPA 3.913 / 4.000\nArmy ROTC · University of Missouri–Columbia · Commissioned Second Lieutenant, 2023\nA.A. in General Studies · St. Charles Community College · 2015"
+  },
+  {
+    "objectID": "about.html#research-experience",
+    "href": "about.html#research-experience",
+    "title": "James McMillen",
+    "section": "Research experience",
+    "text": "Research experience\nPhysics Research Intern, Quantum Materials Research Group · University of Missouri–Columbia · 2022–2023\nAdvisor: Dr. Guang Bian\n\nStudied the electronic structure of PdTe₂ ultrathin films with angle-resolved photoemission spectroscopy (ARPES), scanning tunneling microscopy (STM) and molecular beam epitaxy (MBE).\nPerformed density functional theory (DFT) calculations with VASP and VESTA.\nContributed to writing and revising the resulting manuscript (Nano Letters, 2023).\n\nEngineering Research Intern, Advanced Manufacturing Lab · University of Missouri–Columbia · 2021–2022\nAdvisor: Dr. Jian Lin\n\nAnalyzed data from novel materials to connect processing, structure and performance, with a focus on biomedical applications.\nTested optimization techniques to improve the accuracy and performance of deep-learning models."
+  },
+  {
+    "objectID": "about.html#publications",
+    "href": "about.html#publications",
+    "title": "James McMillen",
+    "section": "Publications",
+    "text": "Publications\nJ. Cook, S. Mardanya, Q. Lu, C. Conner, M. Snyder, X. Zhang, J. McMillen, G. Watson, T.-R. Chang and G. Bian, “Observation of Gapped Topological Surface States and Isolated Surface Resonances in PdTe₂ Ultrathin Films,” Nano Letters 23(5), 1752–1757 (2023)."
+  },
+  {
+    "objectID": "about.html#presentations",
+    "href": "about.html#presentations",
+    "title": "James McMillen",
+    "section": "Presentations",
+    "text": "Presentations\n\n“Application of CVD and AFM Methods to Analyze the Microscopic Structure of CsPbBr₃ Crystals,” Advanced Physics Lab, University of Missouri, Spring 2023.\n“Rings and the Connection between Algebra and Geometry,” Directed Research Program, Department of Mathematics, University of Missouri, May 2023.\nJournal club: “Constraining Bosonic Asymmetric Dark Matter with Neutron Star Mass–Radius Measurements” (Rutherford et al.), Journal Club in Astrophysics, University of Missouri, Spring 2023."
+  },
+  {
+    "objectID": "about.html#teaching",
+    "href": "about.html#teaching",
+    "title": "James McMillen",
+    "section": "Teaching",
+    "text": "Teaching\nTutor, Mizzou Athletics Tutoring · University of Missouri–Columbia · 2021–2022\nCalculus I–III, college algebra and university physics."
+  },
+  {
+    "objectID": "about.html#skills",
+    "href": "about.html#skills",
+    "title": "James McMillen",
+    "section": "Skills",
+    "text": "Skills\n\n\n\n\n\n\n\nExperimental\nARPES, STM, MBE, atomic force microscopy (AFM), chemical vapor deposition (CVD)\n\n\nComputational\nPython (NumPy, SciPy, pandas, scikit-learn, JAX), Monte Carlo methods, DFT (VASP, VESTA), IGOR Pro\n\n\nTools\nLaTeX, Git/GitHub, Quarto, HTML"
+  },
+  {
+    "objectID": "about.html#certificates",
+    "href": "about.html#certificates",
+    "title": "James McMillen",
+    "section": "Certificates",
+    "text": "Certificates\nStanford University and DeepLearning.AI, August 2023:\n\nSupervised Machine Learning: Regression and Classification\nAdvanced Learning Algorithms\nUnsupervised Learning, Recommenders, Reinforcement Learning"
+  },
+  {
+    "objectID": "projects.html",
+    "href": "projects.html",
+    "title": "Projects",
+    "section": "",
+    "text": "Three computational projects, each grown from a Friday session in PHYS 7321.\n\n\n\n\n\n\n\n\n\n\n\nIcePredict: a stochastic game engine for NHL win probabilities\n\n\n\nHockey games simulated as a state-dependent Poisson process, benchmarked against Elo and machine learning on 2,686 unseen NHL games.\n\n\n\n\n\n\n\n\n\n\nProject 2: Title goes here\n\n\n\nOne-sentence summary of the problem and the approach.\n\n\n\n\n\n\n\n\n\n\nProject 3: Title goes here\n\n\n\nOne-sentence summary of the problem and the approach.\n\n\n\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "projects/project-2.html",
+    "href": "projects/project-2.html",
+    "title": "Project 2: Title goes here",
+    "section": "",
+    "text": "What physical question does this project answer, and why is it interesting? Start from the Friday session that seeded it."
+  },
+  {
+    "objectID": "projects/project-2.html#motivation",
+    "href": "projects/project-2.html#motivation",
+    "title": "Project 2: Title goes here",
+    "section": "",
+    "text": "What physical question does this project answer, and why is it interesting? Start from the Friday session that seeded it."
+  },
+  {
+    "objectID": "projects/project-2.html#method",
+    "href": "projects/project-2.html#method",
+    "title": "Project 2: Title goes here",
+    "section": "Method",
+    "text": "Method\nDescribe the model and the numerical technique. Equations render with LaTeX:\n\ni\\hbar \\frac{\\partial \\psi}{\\partial t} = \\hat{H}\\psi\n\n# Paste key code snippets here, or link to the full notebook below.\nimport numpy as np"
+  },
+  {
+    "objectID": "projects/project-2.html#results",
+    "href": "projects/project-2.html#results",
+    "title": "Project 2: Title goes here",
+    "section": "Results",
+    "text": "Results\nAdd figures with ![Caption](figures/plot.png) (create a figures/ folder next to this file)."
+  },
+  {
+    "objectID": "projects/project-2.html#discussion-and-next-steps",
+    "href": "projects/project-2.html#discussion-and-next-steps",
+    "title": "Project 2: Title goes here",
+    "section": "Discussion and next steps",
+    "text": "Discussion and next steps\nWhat worked, what didn’t, and what you’d do with more time."
+  },
+  {
+    "objectID": "projects/project-2.html#code",
+    "href": "projects/project-2.html#code",
+    "title": "Project 2: Title goes here",
+    "section": "Code",
+    "text": "Code\nFull code: COMP2026 repository"
+  },
+  {
+    "objectID": "projects/project-3.html",
+    "href": "projects/project-3.html",
+    "title": "Project 3: Title goes here",
+    "section": "",
+    "text": "What physical question does this project answer, and why is it interesting? Start from the Friday session that seeded it."
+  },
+  {
+    "objectID": "projects/project-3.html#motivation",
+    "href": "projects/project-3.html#motivation",
+    "title": "Project 3: Title goes here",
+    "section": "",
+    "text": "What physical question does this project answer, and why is it interesting? Start from the Friday session that seeded it."
+  },
+  {
+    "objectID": "projects/project-3.html#method",
+    "href": "projects/project-3.html#method",
+    "title": "Project 3: Title goes here",
+    "section": "Method",
+    "text": "Method\nDescribe the model and the numerical technique. Equations render with LaTeX:\n\ni\\hbar \\frac{\\partial \\psi}{\\partial t} = \\hat{H}\\psi\n\n# Paste key code snippets here, or link to the full notebook below.\nimport numpy as np"
+  },
+  {
+    "objectID": "projects/project-3.html#results",
+    "href": "projects/project-3.html#results",
+    "title": "Project 3: Title goes here",
+    "section": "Results",
+    "text": "Results\nAdd figures with ![Caption](figures/plot.png) (create a figures/ folder next to this file)."
+  },
+  {
+    "objectID": "projects/project-3.html#discussion-and-next-steps",
+    "href": "projects/project-3.html#discussion-and-next-steps",
+    "title": "Project 3: Title goes here",
+    "section": "Discussion and next steps",
+    "text": "Discussion and next steps\nWhat worked, what didn’t, and what you’d do with more time."
+  },
+  {
+    "objectID": "projects/project-3.html#code",
+    "href": "projects/project-3.html#code",
+    "title": "Project 3: Title goes here",
+    "section": "Code",
+    "text": "Code\nFull code: COMP2026 repository"
+  },
+  {
+    "objectID": "projects/project-1.html",
+    "href": "projects/project-1.html",
+    "title": "IcePredict: a stochastic game engine for NHL win probabilities",
+    "section": "",
+    "text": "Grown from the 10/16 Statistics & Monte Carlo session. It also draws on neural networks, statistical mechanics, optimization, supervised learning and PCA. Code: icepredict.py (one file) · Data: NHL API and MoneyPuck.com"
+  },
+  {
+    "objectID": "projects/project-1.html#starting-point",
+    "href": "projects/project-1.html#starting-point",
+    "title": "IcePredict: a stochastic game engine for NHL win probabilities",
+    "section": "Starting point",
+    "text": "Starting point\nThe 10/13–10/16 Statistics and Monte Carlo sessions covered pseudo-random number generators, inverse-transform sampling, Metropolis sampling, and Monte Carlo estimates with error bars that shrink as 1/\\sqrt{N}. IcePredict takes those tools from textbook distributions to a real stochastic system. Goals are sampled step by step from state-dependent rates. Overtime winners come from exponential waiting times. Every predicted probability is a Monte Carlo estimate with a known sampling error, \\sqrt{p(1-p)/N} \\approx 0.5\\% at N = 10{,}000 simulations."
+  },
+  {
+    "objectID": "projects/project-1.html#motivation",
+    "href": "projects/project-1.html#motivation",
+    "title": "IcePredict: a stochastic game engine for NHL win probabilities",
+    "section": "Motivation",
+    "text": "Motivation\nA classifier answers “who wins?” A physicist would rather write down a model of how a game unfolds and let the probabilities follow from it. IcePredict treats an NHL game as a stochastic process: goals arrive at rates that depend on team strength, the goalies, the score and the clock. It simulates each matchup up to 100,000 times. I then ask whether that physics-style model predicts real games as well as machine learning does.\nResearch questions\n\nDoes a simulated game process give better probabilities than direct classifiers?\nDo score effects and pulled-goalie dynamics reproduce how real games end?\nDo advanced statistics (expected goals, Corsi, Fenwick from MoneyPuck) improve predictions?\nDoes combining models (an ensemble) beat every individual model?"
+  },
+  {
+    "objectID": "projects/project-1.html#data",
+    "href": "projects/project-1.html#data",
+    "title": "IcePredict: a stochastic game engine for NHL win probabilities",
+    "section": "Data",
+    "text": "Data\n14,780 NHL games, 2015-16 through November 2026, regular season and playoffs. Results, shots, goalies and penalties come from the official NHL API. Expected goals (xG), shot attempts and high-danger chances come from MoneyPuck.com. The two sources matched on 100% of games, with 100% agreement on goals. Every pregame feature is computed only from games played before that game, so no information leaks from the future."
+  },
+  {
+    "objectID": "projects/project-1.html#method",
+    "href": "projects/project-1.html#method",
+    "title": "IcePredict: a stochastic game engine for NHL win probabilities",
+    "section": "Method",
+    "text": "Method\nScoring rates. Regulation goals are Poisson with\n\n\\log\\lambda_\\text{home} = \\mu + \\eta + a_\\text{home} - d_\\text{away} + \\log\\frac{1-\\text{sv}_\\text{away}}{1-\\overline{\\text{sv}}},\n\nwhere a and d are each team’s attack and defense strengths, \\eta is home-ice advantage, and the last term adjusts for the opposing projected starting goalie. The parameters maximize a time-decayed likelihood with weights w = e^{-\\ln 2\\,\\Delta t/t_{1/2}} and a Gaussian prior a,d\\sim\\mathcal N(0,\\sigma^2) (Bayesian MAP). I minimize it with L-BFGS using the analytic gradient and refit weekly. A grid search on the validation season chose t_{1/2} = 180 days and \\sigma = 0.1.\nGame engine. The state (t, h, a) evolves as a Markov chain in steps of \\Delta t = 0.5 min. Each team scores with probability 1-e^{-r\\,\\Delta t}, where the rate r depends on the state:\n\nthe trailing team’s rate is multiplied by (1+s) and the leader’s by (1-s);\nin the last two minutes, a team down by one or two pulls its goalie, which boosts its own rate and adds an empty-net rate for the leader;\nties go to 3-on-3 overtime, where the first goal is an exponential race, then to a shootout.\n\nI fit the overtime rate in closed form from the observed fraction of overtimes decided before the shootout (65.6%). I chose the score effect (s = 0.05) and empty-net rate (0.25 goals/min) by \\chi^2 against the observed distribution of goal margins.\nComparison models.\n\nDynamic Elo, whose win probability is a Fermi function of the rating gap with k_BT = 400/\\ln 10. Fitted: K = 5.2, home edge 28 rating points (about 54%), 73% of a rating carried over between seasons.\nLogistic regression, a neural network and gradient-boosted trees, using 23 pregame features: goalie quality, shot share, xG share, Corsi, Fenwick, rest, back-to-backs, travel, plus the Elo gap and Poisson expected-goal difference.\nAn ensemble whose weights minimize validation log loss on the probability simplex. SLSQP and differential evolution found the same answer (112 vs 6,937 function evaluations).\n\nValidation. Train on 2015–23, tune on 2023-24, test on 2024-25 through 2026-27 to date (2,686 games never seen in training), with 95% bootstrap confidence intervals."
+  },
+  {
+    "objectID": "projects/project-1.html#results",
+    "href": "projects/project-1.html#results",
+    "title": "IcePredict: a stochastic game engine for NHL win probabilities",
+    "section": "Results",
+    "text": "Results\n\n\n\n\n\n\n\n\n\n\n\nModel\nAccuracy\nLog loss\nBrier\nROC-AUC\nGain over baseline (95% CI)\n\n\n\n\nHome-ice baseline\n53.8%\n0.6902\n0.2485\n0.500\n—\n\n\nElo\n56.3%\n0.6791\n0.2431\n0.587\n0.011 (0.004–0.019)\n\n\nPoisson (analytic)\n55.4%\n0.6798\n0.2434\n0.584\n0.011 (0.004–0.017)\n\n\nMonte Carlo engine\n55.2%\n0.6800\n0.2435\n0.583\n0.010 (0.004–0.017)\n\n\nLogistic (no MoneyPuck)\n56.9%\n0.6745\n0.2409\n0.603\n0.016 (0.007–0.025)\n\n\nLogistic regression\n56.8%\n0.6731\n0.2403\n0.606\n0.017 (0.008–0.027)\n\n\nNeural network\n56.9%\n0.6723\n0.2398\n0.608\n0.018 (0.011–0.025)\n\n\nGradient boosting\n57.2%\n0.6763\n0.2417\n0.597\n0.014 (0.006–0.022)\n\n\nEnsemble\n56.9%\n0.6726\n0.2400\n0.606\n0.018 (0.010–0.026)\n\n\n\nLower log loss and Brier score are better. “Gain” is the log-loss improvement over always predicting the home-ice win rate. Accuracy intervals are about ±1.9 percentage points.\n\n\n\nEvery model beats the home-ice baseline: all confidence intervals exclude zero.\n\n\nEvery model beats the baseline, with confidence intervals that exclude zero. The best models pick about 57% of winners, against 53.8% for always picking the home team. In hockey, the gap between a good model and a coin flip is small.\n\n\n\n\n\n\nThe game dynamics: score effects and pulled goalies reproduce the excess of tied games (23% observed) and the shortage of one-goal margins.\n\n\n\n\n\n\n\nCalibration: all models track the diagonal reasonably well (expected calibration error 0.02–0.03); home teams win slightly more often than predicted when they are underdogs.\n\n\n\n\n\nThe game dynamics matter. Independent Poisson scoring predicts 16.6% of games tied after regulation; the observed rate is 23%. The simulation’s state-dependent rates raise this to 19.7%. They also reproduce the shortage of one-goal regulation margins, which happens because a team down by one pulls its goalie and the game either gets tied or becomes a two-goal win on an empty-net goal. The simulation also matches the distribution of total goals (mean 6.07 simulated vs 6.15 observed), including the odd-number bias caused by every tied game getting exactly one overtime or shootout goal.\n\n\n\n\n\n\nSimulated total goals vs. observed.\n\n\n\n\n\n\n\nExample prediction: the simulated final-score distribution for one game.\n\n\n\n\n\n\n\n\n\n\n\nDynamic Elo ratings over time.\n\n\n\n\n\n\n\nPCA of team-season profiles: PC1 (39%) is overall goal differential and shot share; PC2 (27%) is goaltending.\n\n\n\n\n\n\n\n\nAccuracy by season (2023-24 was the validation season)."
+  },
+  {
+    "objectID": "projects/project-1.html#discussion",
+    "href": "projects/project-1.html#discussion",
+    "title": "IcePredict: a stochastic game engine for NHL win probabilities",
+    "section": "Discussion",
+    "text": "Discussion\n\nSimulation vs. machine learning. The Monte Carlo engine matches Elo and the closed-form Poisson model but loses slightly to the ML models (log loss 0.680 vs. 0.672). The engine and the closed-form Poisson model give nearly identical win probabilities. The score-state dynamics change how games end (margins, overtime, empty-net goals) but barely change who wins.\nDynamics. The dynamics are needed to describe the game: they correct about half of the independent-Poisson model’s tie deficit and reproduce the margin and total-goal distributions.\nAdvanced statistics. Adding MoneyPuck’s xG, Corsi and Fenwick improves logistic regression only slightly (0.6745 → 0.6731), and the confidence intervals overlap. Much of their information is already captured by shots and goals.\nEnsemble. The optimized ensemble put all its weight on the three ML models (54% logistic, 24% neural network, 22% gradient boosting) and none on Elo, Poisson or Monte Carlo. Their information is already among the ML models’ inputs. The ensemble ties the best single model but doesn’t beat it.\n\nWhy the simulation lost, and what’s next. The engine’s scoring rates are fit only to past goals, while the ML models also see expected goals, a less noisy measure of team strength. The next step is to fit the Poisson rates to a blend of goals and xG, which gives the physics model the same information. I also plan to model penalties explicitly as power-play states in the Markov chain."
+  },
+  {
+    "objectID": "projects/project-1.html#how-this-was-built",
+    "href": "projects/project-1.html#how-this-was-built",
+    "title": "IcePredict: a stochastic game engine for NHL win probabilities",
+    "section": "How this was built",
+    "text": "How this was built\nFollowing the course’s agentic workflow, I directed the project and Claude Code wrote most of the code. I chose the research questions, the scope and the data sources, ran the pipeline on real data, and interpreted the results. Each stage has a consistency check:\n\nwith the dynamics switched off, the engine reproduces the closed-form Poisson answer;\nthe Monte Carlo error follows the 1/\\sqrt{N} law;\nMoneyPuck and NHL goal counts agree on 100% of games;\nthe backtest refuses any data that isn’t real NHL data.\n\nData: NHL API and MoneyPuck.com (used with credit for non-commercial purposes)."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "James McMillen",
+    "section": "",
+    "text": "I’m a physics PhD student at Northeastern University. This site collects my computational physics projects from PHYS 7321 (Computational Physics, Fall 2026).\nEach project began as a Friday session in class and grew into a longer piece of computational work. Every write-up covers the physics, the numerical method, the results and the code."
+  },
+  {
+    "objectID": "index.html#projects",
+    "href": "index.html#projects",
+    "title": "James McMillen",
+    "section": "Projects",
+    "text": "Projects"
+  }
+]
