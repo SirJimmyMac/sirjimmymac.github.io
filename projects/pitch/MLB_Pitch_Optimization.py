@@ -856,20 +856,25 @@ def animate_pitch(params, path="pitch_animation.html", frames=60, open_browser=T
         ))
 
     layout = go.Layout(
-        title=f"Horizontal break {m[2]:+.1f} in, vertical break {m[3]:+.1f} in, "
-              f"{'strike' if m[4] else 'ball'}",
+        # Sized to fit a ~620 px frame on a web page: short title, legend in one row under it, buttons in two
+        # rows at the bottom, and small margins so the 3D scene gets most of the space
+        title=dict(text=f"HB {m[2]:+.1f} in · VB {m[3]:+.1f} in · {'strike' if m[4] else 'ball'}",
+                   x=0.01, xanchor="left", y=0.985, yanchor="top", font=dict(size=15)),
+        height=600,
+        margin=dict(l=0, r=0, t=70, b=90),
+        legend=dict(orientation="h", x=0.01, xanchor="left", y=1.01, yanchor="bottom", font=dict(size=11)),
         scene=dict(
-            xaxis=dict(title="x across plate (m, catcher's right +)", range=[-1.0, 1.0]),
-            yaxis=dict(title="distance to plate (m)", range=[0.0, PLATE_DISTANCE + 0.5]),
+            xaxis=dict(title="across plate (m)", range=[-1.0, 1.0]),
+            yaxis=dict(title="distance from release (m)", range=[0.0, PLATE_DISTANCE + 0.5]),
             zaxis=dict(title="height (m)", range=[0.0, 2.2]),
             aspectmode="manual",
             dragmode="orbit",  # click and drag rotates the 3D view in any direction
             aspectratio=dict(x=1, y=2.5, z=1),
-            camera=dict(eye=dict(x=0.0, y=-1.8, z=0.25)),  # camera on the pitcher's side, facing the zone
+            camera=dict(eye=dict(x=1.8, y=-2.4, z=0.7)),  # behind and beside the pitcher: whole flight and zone in view
         ),
         updatemenus=[
             dict(
-                type="buttons", showactive=False, y=0, x=0.05, xanchor="left", yanchor="top",
+                type="buttons", direction="right", showactive=False, y=-0.02, x=0.01, xanchor="left", yanchor="top",
                 buttons=[
                     dict(label="Play", method="animate",
                          args=[None, dict(frame=dict(duration=frame_ms, redraw=True), fromcurrent=True)]),
@@ -878,7 +883,8 @@ def animate_pitch(params, path="pitch_animation.html", frames=60, open_browser=T
                 ],
             ),
             dict(
-                type="buttons", showactive=True, active=2, y=0, x=0.4, xanchor="left", yanchor="top",  # 2 = 1x
+                type="buttons", direction="right", showactive=True, active=2, y=-0.09, x=0.01, xanchor="left",
+                yanchor="top",  # second row; active=2 is 1x
                 buttons=[
                     dict(label=f"{label}", method="animate",
                          args=[None, dict(frame=dict(duration=int(frame_ms / mult), redraw=True),
@@ -891,7 +897,7 @@ def animate_pitch(params, path="pitch_animation.html", frames=60, open_browser=T
 
     fig = go.Figure(data=traces, frames=frame_list, layout=layout)
     fig.update_layout(uirevision="keep")  # keeps the viewer's rotation and zoom when the animation redraws
-    fig.write_html(path, auto_open=False, config={"scrollZoom": True, "displaylogo": False})
+    fig.write_html(path, auto_open=False, config={"scrollZoom": True, "displaylogo": False, "responsive": True})
     print(f"  Saved {path}")
     if open_browser:
         webbrowser.open(f"file://{os.path.abspath(path)}")
