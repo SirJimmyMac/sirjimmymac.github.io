@@ -6,9 +6,9 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="One-sentence summary of the problem and the approach.">
+<meta name="description" content="PCA and K-means on 81 composition features, with critical temperature hidden, separate the cuprates from conventional superconductors. The high-Tc cluster holds 3,889 of the 3,895 materials above 77 K.">
 
-<title>Project 3: Title goes here – James McMillen</title>
+<title>Finding the cuprates without being told: unsupervised structure in 21,263 superconductors – James McMillen</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,11 +385,20 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#motivation" id="toc-motivation" class="nav-link active" data-scroll-target="#motivation">Motivation</a></li>
+  <li><a href="#starting-point" id="toc-starting-point" class="nav-link active" data-scroll-target="#starting-point">Starting point</a></li>
+  <li><a href="#motivation" id="toc-motivation" class="nav-link" data-scroll-target="#motivation">Motivation</a></li>
+  <li><a href="#data" id="toc-data" class="nav-link" data-scroll-target="#data">Data</a></li>
   <li><a href="#method" id="toc-method" class="nav-link" data-scroll-target="#method">Method</a></li>
-  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results">Results</a></li>
-  <li><a href="#discussion-and-next-steps" id="toc-discussion-and-next-steps" class="nav-link" data-scroll-target="#discussion-and-next-steps">Discussion and next steps</a></li>
-  <li><a href="#code" id="toc-code" class="nav-link" data-scroll-target="#code">Code</a></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results">Results</a>
+  <ul class="collapse">
+  <li><a href="#pca-one-dominant-axis-and-it-tracks-t_c" id="toc-pca-one-dominant-axis-and-it-tracks-t_c" class="nav-link" data-scroll-target="#pca-one-dominant-axis-and-it-tracks-t_c">1. PCA: one dominant axis, and it tracks <span class="math inline">T_c</span></a></li>
+  <li><a href="#clusters-the-cuprates-separate-on-their-own" id="toc-clusters-the-cuprates-separate-on-their-own" class="nav-link" data-scroll-target="#clusters-the-cuprates-separate-on-their-own">2. Clusters: the cuprates separate on their own</a></li>
+  <li><a href="#is-k-3-a-real-choice" id="toc-is-k-3-a-real-choice" class="nav-link" data-scroll-target="#is-k-3-a-real-choice">3. Is K = 3 a real choice?</a></li>
+  <li><a href="#do-nearby-materials-have-similar-t_c" id="toc-do-nearby-materials-have-similar-t_c" class="nav-link" data-scroll-target="#do-nearby-materials-have-similar-t_c">4. Do nearby materials have similar <span class="math inline">T_c</span>?</a></li>
+  </ul></li>
+  <li><a href="#discussion" id="toc-discussion" class="nav-link" data-scroll-target="#discussion">Discussion</a></li>
+  <li><a href="#how-to-run-it" id="toc-how-to-run-it" class="nav-link" data-scroll-target="#how-to-run-it">How to run it</a></li>
+  <li><a href="#how-this-was-built" id="toc-how-this-was-built" class="nav-link" data-scroll-target="#how-this-was-built">How this was built</a></li>
   </ul>
 </nav>
     </div>
@@ -399,12 +408,12 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">Project 3: Title goes here</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">Finding the cuprates without being told: unsupervised structure in 21,263 superconductors</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
 </div>
 
 <div>
   <div class="description">
-    One-sentence summary of the problem and the approach.
+    PCA and K-means on 81 composition features, with critical temperature hidden, separate the cuprates from conventional superconductors. The high-Tc cluster holds 3,889 of the 3,895 materials above 77 K.
   </div>
 </div>
 
@@ -421,30 +430,292 @@ window.Quarto = {
 </header>
 
 
+<p><em>Grown from the 11/20 Finding Structure in Data session. It also draws on statistics (non-parametric hypothesis tests) and supervised learning (nearest-neighbour regression).</em> <strong>Code:</strong> <a href="superconductor/Superconductor.py">Superconductor.py</a> (one file) · <strong>Data:</strong> <a href="https://archive.ics.uci.edu/dataset/464/superconductivty+data">UCI Superconductivity dataset</a> (Hamidieh 2018, from Japan’s NIMS SuperCon database)</p>
+<section id="starting-point" class="level2">
+<h2 class="anchored" data-anchor-id="starting-point">Starting point</h2>
+<p>The 11/17–11/20 <em>Finding Structure in Data</em> sessions covered unsupervised learning: principal component analysis to find the directions along which data varies most, and clustering to find groups that nobody labelled in advance. This project asks whether those tools, given nothing but numbers computed from chemical formulas, can find the physics that separates one kind of superconductor from another.</p>
+</section>
 <section id="motivation" class="level2">
 <h2 class="anchored" data-anchor-id="motivation">Motivation</h2>
-<p>What physical question does this project answer, and why is it interesting? Start from the Friday session that seeded it.</p>
+<p>Superconductors fall into families with very different physics. Conventional superconductors such as Nb, NbTi and MgB₂ are explained by BCS theory, with electrons paired by lattice vibrations, and almost all have <span class="math inline">T_c</span> below about 40 K. The cuprates, layered copper oxides discovered in 1986, superconduct far higher, and their pairing mechanism is still not settled. In this dataset, 3,884 of the 3,895 materials above 77 K (the boiling point of liquid nitrogen) are copper oxides. The other 11 turn out to be data-entry errors, disputed or retracted reports, or a hydride under enormous pressure (see Results).</p>
+<p><strong>Research questions</strong></p>
+<ol type="1">
+<li>Does the composition-derived feature space have structure at all, or is it one featureless cloud?</li>
+<li>If it clusters, do the clusters correspond to known families of superconductors?</li>
+<li>Do materials that are close in feature space have similar <span class="math inline">T_c</span>, even though <span class="math inline">T_c</span> was never used to build the space?</li>
+</ol>
+<p>The rule throughout: <strong><span class="math inline">T_c</span> and the chemical formulas never enter the unsupervised methods.</strong> They are used only afterward, to judge what the methods found.</p>
+</section>
+<section id="data" class="level2">
+<h2 class="anchored" data-anchor-id="data">Data</h2>
+<p>The UCI Superconductivity dataset has 21,263 superconductors. Each is described by 81 features computed from its chemical formula: means, weighted means, geometric means, entropies, ranges and standard deviations of eight elemental properties (atomic mass, first ionization energy, atomic radius, density, electron affinity, fusion heat, thermal conductivity, valence). A second file gives each material’s formula and element fractions.</p>
+<p>Data quality matters here:</p>
+<ul>
+<li><strong>Duplicates.</strong> 6,093 rows repeat another row’s feature vector, and 2,374 groups of identical feature vectors carry <em>different</em> <span class="math inline">T_c</span> values. Different measurements and preparations of the same composition give different <span class="math inline">T_c</span>, which caps how well any composition-only method can predict it.</li>
+<li><strong>Skewed target.</strong> <span class="math inline">T_c</span> runs from 0.0002 K to 185 K with median 20 K, so all comparisons use <span class="math inline">\log_{10} T_c</span>. 18.3% of materials are above 77 K and 4.7% are below 1 K.</li>
+<li><strong>Skewed features.</strong> 14 of the 81 features have <span class="math inline">|\text{skewness}| &gt; 2</span>, and 31 have more than 5% outliers. This matters for K-means, which is checked below.</li>
+</ul>
 </section>
 <section id="method" class="level2">
 <h2 class="anchored" data-anchor-id="method">Method</h2>
-<p>Describe the model and the numerical technique. Equations render with LaTeX:</p>
+<p><strong>Standardization and PCA.</strong> Each feature is scaled to zero mean and unit variance, giving a matrix <span class="math inline">X \in \mathbb{R}^{n \times 81}</span>. PCA diagonalizes the covariance matrix,</p>
 <p><span class="math display">
-i\hbar \frac{\partial \psi}{\partial t} = \hat{H}\psi
+C = \frac{1}{n-1} X^{\mathsf T} X, \qquad C\,\mathbf{v}_k = \lambda_k \mathbf{v}_k ,
 </span></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Paste key code snippets here, or link to the full notebook below.</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>and the <span class="math inline">k</span>-th principal component explains a fraction <span class="math inline">\lambda_k / \sum_j \lambda_j</span> of the total variance. The entries of <span class="math inline">\mathbf{v}_k</span> (the loadings) show which features drive each component.</p>
+<p><strong>K-means.</strong> For <span class="math inline">K = 2, \dots, 6</span>, K-means partitions the 81-dimensional standardized data into clusters <span class="math inline">S_1, \dots, S_K</span> with centroids <span class="math inline">\boldsymbol{\mu}_k</span> by minimizing the within-cluster sum of squares (the inertia):</p>
+<p><span class="math display">
+\min_{S_1,\dots,S_K} \; \sum_{k=1}^{K} \sum_{i \in S_k} \left\lVert \mathbf{x}_i - \boldsymbol{\mu}_k \right\rVert^2 .
+</span></p>
+<p>Each <span class="math inline">K</span> is scored, without <span class="math inline">T_c</span>, by the silhouette</p>
+<p><span class="math display">
+s_i = \frac{b_i - a_i}{\max(a_i, b_i)} ,
+</span></p>
+<p>where <span class="math inline">a_i</span> is the mean distance from point <span class="math inline">i</span> to its own cluster and <span class="math inline">b_i</span> the mean distance to the nearest other cluster. Values near 1 mean well-separated clusters.</p>
+<p><strong>Evaluation with <span class="math inline">T_c</span>.</strong> Only after clustering, <span class="math inline">T_c</span> is compared across clusters with a Kruskal–Wallis test and pairwise Mann–Whitney tests (Holm-corrected). The effect size is</p>
+<p><span class="math display">
+\eta^2 = \frac{\sum_k n_k \left(\bar{y}_k - \bar{y}\right)^2}{\sum_i \left(y_i - \bar{y}\right)^2}, \qquad y = \log_{10} T_c ,
+</span></p>
+<p>the fraction of the variance in <span class="math inline">\log_{10} T_c</span> explained by cluster membership.</p>
+<p><strong>Similarity test.</strong> To ask whether nearby materials have similar <span class="math inline">T_c</span>, a <span class="math inline">k</span>-nearest-neighbour regression (<span class="math inline">k = 20</span>) predicts <span class="math inline">\log_{10} T_c</span> from a material’s position in feature space. It is scored with grouped 5-fold cross-validation, so that identical feature vectors always fall in the same fold. Otherwise a duplicate in the training set would hand the model the answer.</p>
+<p><strong>Physics label for evaluation.</strong> A material counts as a cuprate if its formula contains both copper and oxygen. This label comes from the formula file and is never given to PCA or K-means.</p>
 </section>
 <section id="results" class="level2">
 <h2 class="anchored" data-anchor-id="results">Results</h2>
-<p>Add figures with <code>![Caption](figures/plot.png)</code> (create a <code>figures/</code> folder next to this file).</p>
+<section id="pca-one-dominant-axis-and-it-tracks-t_c" class="level3">
+<h3 class="anchored" data-anchor-id="pca-one-dominant-axis-and-it-tracks-t_c">1. PCA: one dominant axis, and it tracks <span class="math inline">T_c</span></h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="superconductor/fig1_explained_variance.png" class="img-fluid figure-img" style="width:65.0%"></p>
+<figcaption>Explained variance per principal component, with the cumulative curve.</figcaption>
+</figure>
+</div>
+<p>PC1 explains 38.9% of the variance and PC2 10.5%. It takes 12 components to reach 90%, so the 2-D picture below is a projection, not a complete summary. PC1 is built from the <em>spread</em> of elemental properties within a compound (range and spread of ionization energy and atomic radius, entropy of valence), so it measures how chemically heterogeneous a material is. PC2 separates heavy from light elements.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="superconductor/fig2_pca_by_tc.png" class="img-fluid figure-img" style="width:70.0%"></p>
+<figcaption>The first two principal components, coloured by <span class="math inline">\log_{10} T_c</span>, which was not an input.</figcaption>
+</figure>
+</div>
+<p>Even though PCA never saw <span class="math inline">T_c</span>, the colour changes smoothly along PC1: the correlation between PC1 and <span class="math inline">\log_{10} T_c</span> is <span class="math inline">+0.713</span>. Materials above 77 K sit at PC1 <span class="math inline">\approx +4.7</span> on average, and those below 10 K at PC1 <span class="math inline">\approx -5.1</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="superconductor/fig6_pc_loadings.png" class="img-fluid figure-img"></p>
+<figcaption>Loadings of the top 12 features on PC1 and PC2.</figcaption>
+</figure>
+</div>
 </section>
-<section id="discussion-and-next-steps" class="level2">
-<h2 class="anchored" data-anchor-id="discussion-and-next-steps">Discussion and next steps</h2>
-<p>What worked, what didn’t, and what you’d do with more time.</p>
+<section id="clusters-the-cuprates-separate-on-their-own" class="level3">
+<h3 class="anchored" data-anchor-id="clusters-the-cuprates-separate-on-their-own">2. Clusters: the cuprates separate on their own</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="superconductor/fig5_clusters_K3_in_pca.png" class="img-fluid figure-img" style="width:70.0%"></p>
+<figcaption>K-means with K = 3, fit on all 81 standardized features, shown in the PCA plane.</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Cluster</th>
+<th>Materials</th>
+<th>Median <span class="math inline">T_c</span></th>
+<th>Above 77 K</th>
+<th>Cu and O present</th>
+<th>Enriched elements</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>4,524</td>
+<td>3.7 K</td>
+<td>0.0%</td>
+<td>0.0%</td>
+<td>Sn, In, Zr, Sb, Au, Os</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>4,990</td>
+<td>7.4 K</td>
+<td>0.1%</td>
+<td>0.0%</td>
+<td>B, C, Si, Se, Mg, Be</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>11,749</td>
+<td>55.3 K</td>
+<td>33.1%</td>
+<td>89.6%</td>
+<td>O, Cu, Sr, Ca, F, Sm</td>
+</tr>
+</tbody>
+</table>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="superconductor/fig7_tc_boxplot_K3.png" class="img-fluid figure-img" style="width:65.0%"></p>
+<figcaption><span class="math inline">\log_{10} T_c</span> by cluster. The dashed line is 77 K.</figcaption>
+</figure>
+</div>
+<p>The three clusters are three recognizable families:</p>
+<ul>
+<li><strong>Cluster 2 is the high-<span class="math inline">T_c</span> oxides.</strong> All but three of the 10,532 copper oxides land here, and it holds 3,889 of the 3,895 materials above 77 K. Its 1,220 non-cuprate members are mostly other oxides and unconventional superconductors: 564 contain both iron and arsenic (the iron pnictides, the second high-<span class="math inline">T_c</span> family, discovered in 2008), and 155 contain barium and bismuth (the bismuthates).</li>
+<li><strong>Cluster 1 is light-element conventional superconductors</strong>: borides, carbides, silicides and selenides, the chemistry of MgB₂.</li>
+<li><strong>Cluster 0 is heavy-metal conventional superconductors</strong>: alloys and intermetallics of tin, indium, zirconium and the precious metals, the classic BCS superconductors.</li>
+</ul>
+<p>Cluster membership explains <span class="math inline">\eta^2 = 0.52</span> of the variance in <span class="math inline">\log_{10} T_c</span> (Kruskal–Wallis <span class="math inline">H = 12{,}131</span>, <span class="math inline">p &lt; 10^{-300}</span>; every pair of clusters differs at <span class="math inline">p_{\text{adj}} &lt; 10^{-200}</span>). The clustering was done without <span class="math inline">T_c</span>, so this is structure the composition features carry on their own.</p>
+<p><strong>The six exceptions</strong> are the materials above 77 K that fall outside cluster 2, and each has an explanation outside the features:</p>
+<ul>
+<li><strong>H₂S (185 K)</strong> superconducts only in a diamond-anvil cell at about 150 GPa. Pressure is not in the features.</li>
+<li><strong>“Y1Ba23O” (90 K)</strong> looks like a mistyped YBCO entry: its formula has no copper.</li>
+<li><strong>C₆₀ intercalated with CHBr₃ (115 K) and CHCl₃ (80 K)</strong> come from papers retracted in 2002 after a misconduct investigation (J. H. Schön).</li>
+<li><strong>Na₀.₀₅WO₃ (91 K)</strong> comes from a report of superconducting islands on about 10% of a crystal’s surface, not a bulk superconductor. A second tungsten-oxide entry, HWO₃ at 120 K, I could not trace.</li>
+</ul>
+<p>Five more entries above 77 K are cuprates whose formulas lost their copper, such as “Bi2Sr2Ca2O” for the cuprate BSCCO-2223 and a mercury cuprate written without Cu. Their formulas say they are not copper oxides, yet the clustering put all five in the high-<span class="math inline">T_c</span> cluster anyway: the rest of their composition still looks like a cuprate’s.</p>
 </section>
-<section id="code" class="level2">
-<h2 class="anchored" data-anchor-id="code">Code</h2>
-<p>Full code: <a href="https://github.com/SirJimmyMac/COMP2026">COMP2026 repository</a></p>
+<section id="is-k-3-a-real-choice" class="level3">
+<h3 class="anchored" data-anchor-id="is-k-3-a-real-choice">3. Is K = 3 a real choice?</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="superconductor/fig3_kmeans_evaluation.png" class="img-fluid figure-img"></p>
+<figcaption>K-means scores for K = 2 to 6: inertia, silhouette, and (evaluation only) the variance in <span class="math inline">\log_{10} T_c</span> explained.</figcaption>
+</figure>
+</div>
+<p>The silhouette is highest at <span class="math inline">K = 2</span> (0.344 vs 0.313 at <span class="math inline">K = 3</span>), so choosing <span class="math inline">K = 3</span> needs a reason. Two checks supply it:</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="superconductor/fig9_k_choice.png" class="img-fluid figure-img"></p>
+<figcaption>Left: agreement (adjusted Rand index) between the reported clustering and five reruns with other random seeds. Right: how well the single best cluster matches the cuprate label.</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>K</th>
+<th>Silhouette</th>
+<th>Stability (ARI across seeds)</th>
+<th>Cuprate cluster precision</th>
+<th>Recall</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2</td>
+<td>0.344</td>
+<td>0.997</td>
+<td>0.844</td>
+<td>1.000</td>
+</tr>
+<tr class="even">
+<td><strong>3</strong></td>
+<td>0.313</td>
+<td><strong>1.000</strong></td>
+<td>0.896</td>
+<td>1.000</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>0.303</td>
+<td>0.872</td>
+<td>0.986</td>
+<td>0.988</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>0.254</td>
+<td>0.831</td>
+<td>0.972</td>
+<td>0.807</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>0.263</td>
+<td>0.868</td>
+<td>0.990</td>
+<td>0.805</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><span class="math inline">K = 2</span> already finds the cuprates.</strong> It splits the data into a cluster that is 84% cuprates (median <span class="math inline">T_c</span> 51 K) and one with no cuprates at all (median 5 K). That is the main result, and it is the clustering the silhouette prefers.</li>
+<li><strong><span class="math inline">K = 3</span> keeps that split and divides the conventional superconductors</strong> into the heavy-metal and light-element families, which the composition table shows are chemically distinct. It is also the most stable choice: five reruns from other random seeds reproduce it exactly (ARI 1.000).</li>
+<li><strong>From <span class="math inline">K = 4</span> up, the clusters stop being reproducible</strong> (ARI 0.83–0.87 across seeds), so those partitions depend on the random start rather than on the data.</li>
+</ul>
+<p><strong>Skewed features.</strong> K-means on skewed data can split on a few extreme values. Repeating the whole clustering after a Yeo–Johnson power transform, which brings every feature to <span class="math inline">|\text{skewness}| &lt; 2</span>, gives essentially the same clusters: ARI 0.96 for <span class="math inline">K = 2</span> and 0.92 for <span class="math inline">K = 3</span> against the original, with the same cuprate recovery (F1 0.945). Refitting on the 15,170 unique feature vectors only gives ARI 0.85 against the original. The structure is not an artifact of skew or duplicates.</p>
+</section>
+<section id="do-nearby-materials-have-similar-t_c" class="level3">
+<h3 class="anchored" data-anchor-id="do-nearby-materials-have-similar-t_c">4. Do nearby materials have similar <span class="math inline">T_c</span>?</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="superconductor/fig8_knn_similarity.png" class="img-fluid figure-img" style="width:70.0%"></p>
+<figcaption>Grouped 5-fold cross-validated <span class="math inline">R^2</span> of a 20-nearest-neighbour regression for <span class="math inline">\log_{10} T_c</span>.</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Feature space</th>
+<th><span class="math inline">R^2</span> on <span class="math inline">\log_{10} T_c</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PCA, 2 components</td>
+<td>0.703</td>
+</tr>
+<tr class="even">
+<td>PCA, 12 components (90% of variance)</td>
+<td>0.842</td>
+</tr>
+<tr class="odd">
+<td>All 81 standardized features</td>
+<td>0.851</td>
+</tr>
+</tbody>
+</table>
+<p>Yes. A material’s 20 nearest neighbours in composition space predict its <span class="math inline">\log_{10} T_c</span> with <span class="math inline">R^2 = 0.85</span>, on compositions the model never saw. Twelve principal components do almost as well as all 81 features, so the information about <span class="math inline">T_c</span> lives in a low-dimensional part of the feature space.</p>
+</section>
+</section>
+<section id="discussion" class="level2">
+<h2 class="anchored" data-anchor-id="discussion">Discussion</h2>
+<p>Without ever seeing <span class="math inline">T_c</span>, PCA and K-means on composition features alone rediscover the main division in the physics of superconductors: copper oxides and their unconventional relatives on one side, conventional BCS superconductors on the other, with the conventional side splitting cleanly into heavy-metal and light-element chemistry. The high-<span class="math inline">T_c</span> cluster contains 99.8% of the materials above 77 K, and the few exceptions are a data error, retracted or unconfirmed reports, and a high-pressure hydride.</p>
+<p>What this does <strong>not</strong> show:</p>
+<ul>
+<li><strong>No mechanism.</strong> The clusters separate cuprates from conventional superconductors because their <em>chemistry</em> differs: copper and oxygen in layered oxides versus metals and light elements. Nothing here says why the cuprates superconduct at higher temperature.</li>
+<li><strong>Composition is not the whole material.</strong> The features carry no information about crystal structure, doping level, pressure or sample quality, which is why identical compositions can carry different <span class="math inline">T_c</span>, and why H₂S looks like an ordinary light-element compound.</li>
+<li><strong>“Cu and O” is a proxy.</strong> It captures the cuprate family well here, but it is a chemical label, not a test of superconducting mechanism.</li>
+</ul>
+<p>Next steps: check whether a held-out family (for example, train without the iron pnictides) still lands in the right cluster, and add structural descriptors to see whether they separate the pnictides from the cuprates.</p>
+</section>
+<section id="how-to-run-it" class="level2">
+<h2 class="anchored" data-anchor-id="how-to-run-it">How to run it</h2>
+<p>Everything is in one file, <a href="superconductor/Superconductor.py"><code>Superconductor.py</code></a>.</p>
+<p><strong>1. Get the data.</strong> Download the <a href="https://archive.ics.uci.edu/dataset/464/superconductivty+data">UCI Superconductivity dataset</a>, unzip it, and put <code>train.csv</code> and <code>unique_m.csv</code> in a <code>data/</code> folder next to the script.</p>
+<p><strong>2. Install the requirements.</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install numpy pandas matplotlib seaborn scipy scikit-learn</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>3. Run it.</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> Superconductor.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The full analysis takes about 25 seconds. It writes every figure on this page to a <code>figures/</code> folder, along with <code>figures/summary.txt</code>, a text report containing every number quoted here.</p>
+</section>
+<section id="how-this-was-built" class="level2">
+<h2 class="anchored" data-anchor-id="how-this-was-built">How this was built</h2>
+<p>As in the course’s agentic sessions, I directed the project and Claude Code wrote most of the code. I chose the dataset and the rule that <span class="math inline">T_c</span> stays out of the unsupervised methods, and I interpreted the results. A review afterward added the checks in Results §3: stability across random seeds, cuprate recovery for each <span class="math inline">K</span>, and the power-transform test for skewed features. Those checks are what justify <span class="math inline">K = 3</span>, so the choice rests on evidence, not on which answer looked best.</p>
+<p><em>Data: UCI Machine Learning Repository, Superconductivity dataset (K. Hamidieh, 2018), compiled from the NIMS SuperCon database.</em></p>
 
 
 <!-- -->
@@ -1027,42 +1298,269 @@ i\hbar \frac{\partial \psi}{\partial t} = \hat{H}\psi
   <script type="application/javascript">
   window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Project 3: Title goes here"</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "One-sentence summary of the problem and the approach."</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">order:</span><span class="co"> 3</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## Motivation</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>What physical question does this project answer, and why is it interesting?</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>Start from the Friday session that seeded it.</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">## Method</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>Describe the model and the numerical technique. Equations render with LaTeX:</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>i\hbar \frac{\partial \psi}{\partial t} = \hat{H}\psi</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Paste key code snippets here, or link to the full notebook below.</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="fu">## Results</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>Add figures with <span class="in">`![Caption](figures/plot.png)`</span> (create a <span class="in">`figures/`</span> folder</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>next to this file).</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="fu">## Discussion and next steps</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>What worked, what didn't, and what you'd do with more time.</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="fu">## Code</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>Full code: <span class="co">[</span><span class="ot">COMP2026 repository</span><span class="co">](https://github.com/SirJimmyMac/COMP2026)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Finding the cuprates without being told: unsupervised structure in 21,263 superconductors"</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "PCA and K-means on 81 composition features, with critical temperature hidden, separate the cuprates from conventional superconductors. The high-Tc cluster holds 3,889 of the 3,895 materials above 77 K."</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="an">order:</span><span class="co"> 3</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="an">image:</span><span class="co"> superconductor/fig5_clusters_K3_in_pca.png</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>*Grown from the 11/20 Finding Structure in Data session. It also draws on statistics (non-parametric</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>hypothesis tests) and supervised learning (nearest-neighbour regression).*</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>**Code:** <span class="co">[</span><span class="ot">Superconductor.py</span><span class="co">](superconductor/Superconductor.py)</span> (one file) ·</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>**Data:** <span class="co">[</span><span class="ot">UCI Superconductivity dataset</span><span class="co">](https://archive.ics.uci.edu/dataset/464/superconductivty+data)</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>(Hamidieh 2018, from Japan's NIMS SuperCon database)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Starting point</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>The 11/17–11/20 *Finding Structure in Data* sessions covered unsupervised learning: principal component</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>analysis to find the directions along which data varies most, and clustering to find groups that nobody</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>labelled in advance. This project asks whether those tools, given nothing but numbers computed from chemical</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>formulas, can find the physics that separates one kind of superconductor from another.</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## Motivation</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>Superconductors fall into families with very different physics. Conventional superconductors such as Nb, NbTi</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>and MgB₂ are explained by BCS theory, with electrons paired by lattice vibrations, and almost all have $T_c$</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>below about 40 K. The cuprates, layered copper oxides discovered in 1986, superconduct far higher, and their pairing</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>mechanism is still not settled. In this dataset, 3,884 of the 3,895 materials above 77 K (the boiling point of</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>liquid nitrogen) are copper oxides. The other 11 turn out to be data-entry errors, disputed or retracted reports,</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>or a hydride under enormous pressure (see Results).</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>**Research questions**</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Does the composition-derived feature space have structure at all, or is it one featureless cloud?</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>If it clusters, do the clusters correspond to known families of superconductors?</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Do materials that are close in feature space have similar $T_c$, even though $T_c$ was never used to build</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>   the space?</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>The rule throughout: **$T_c$ and the chemical formulas never enter the unsupervised methods.** They are used</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>only afterward, to judge what the methods found.</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a><span class="fu">## Data</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>The UCI Superconductivity dataset has 21,263 superconductors. Each is described by 81 features computed from</span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>its chemical formula: means, weighted means, geometric means, entropies, ranges and standard deviations of eight</span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>elemental properties (atomic mass, first ionization energy, atomic radius, density, electron affinity, fusion</span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>heat, thermal conductivity, valence). A second file gives each material's formula and element fractions.</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>Data quality matters here:</span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Duplicates.** 6,093 rows repeat another row's feature vector, and 2,374 groups of identical feature vectors</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>  carry *different* $T_c$ values. Different measurements and preparations of the same composition give</span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>  different $T_c$, which caps how well any composition-only method can predict it.</span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Skewed target.** $T_c$ runs from 0.0002 K to 185 K with median 20 K, so all comparisons use $\log_{10} T_c$.</span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>  18.3% of materials are above 77 K and 4.7% are below 1 K.</span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Skewed features.** 14 of the 81 features have $|\text{skewness}| &gt; 2$, and 31 have more than 5% outliers.</span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>  This matters for K-means, which is checked below.</span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a><span class="fu">## Method</span></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>**Standardization and PCA.** Each feature is scaled to zero mean and unit variance, giving a matrix</span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>$X \in \mathbb{R}^{n \times 81}$. PCA diagonalizes the covariance matrix,</span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>C = \frac{1}{n-1} X^{\mathsf T} X, \qquad C\,\mathbf{v}_k = \lambda_k \mathbf{v}_k ,</span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>and the $k$-th principal component explains a fraction $\lambda_k / \sum_j \lambda_j$ of the total variance. The</span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>entries of $\mathbf{v}_k$ (the loadings) show which features drive each component.</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>**K-means.** For $K = 2, \dots, 6$, K-means partitions the 81-dimensional standardized data into clusters</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>$S_1, \dots, S_K$ with centroids $\boldsymbol{\mu}_k$ by minimizing the within-cluster sum of squares (the</span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>inertia):</span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>\min_{S_1,\dots,S_K} \; \sum_{k=1}^{K} \sum_{i \in S_k} \left\lVert \mathbf{x}_i - \boldsymbol{\mu}_k \right\rVert^2 .</span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a>Each $K$ is scored, without $T_c$, by the silhouette</span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>s_i = \frac{b_i - a_i}{\max(a_i, b_i)} ,</span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a>where $a_i$ is the mean distance from point $i$ to its own cluster and $b_i$ the mean distance to the nearest</span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a>other cluster. Values near 1 mean well-separated clusters.</span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>**Evaluation with $T_c$.** Only after clustering, $T_c$ is compared across clusters with a Kruskal–Wallis test</span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a>and pairwise Mann–Whitney tests (Holm-corrected). The effect size is</span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a>\eta^2 = \frac{\sum_k n_k \left(\bar{y}_k - \bar{y}\right)^2}{\sum_i \left(y_i - \bar{y}\right)^2}, \qquad y = \log_{10} T_c ,</span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>the fraction of the variance in $\log_{10} T_c$ explained by cluster membership.</span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a>**Similarity test.** To ask whether nearby materials have similar $T_c$, a $k$-nearest-neighbour regression</span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a>($k = 20$) predicts $\log_{10} T_c$ from a material's position in feature space. It is scored with grouped</span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a>5-fold cross-validation, so that identical feature vectors always fall in the same fold. Otherwise a duplicate</span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a>in the training set would hand the model the answer.</span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a>**Physics label for evaluation.** A material counts as a cuprate if its formula contains both copper and</span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a>oxygen. This label comes from the formula file and is never given to PCA or K-means.</span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a><span class="fu">## Results</span></span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a><span class="fu">### 1. PCA: one dominant axis, and it tracks $T_c$</span></span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a><span class="al">![Explained variance per principal component, with the cumulative curve.](superconductor/fig1_explained_variance.png)</span>{width=65%}</span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a>PC1 explains 38.9% of the variance and PC2 10.5%. It takes 12 components to reach 90%, so the 2-D picture</span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a>below is a projection, not a complete summary. PC1 is built from the *spread* of elemental properties within a</span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a>compound (range and spread of ionization energy and atomic radius, entropy of valence), so it measures how</span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a>chemically heterogeneous a material is. PC2 separates heavy from light elements.</span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a><span class="al">![The first two principal components, coloured by $\log_{10} T_c$, which was not an input.](superconductor/fig2_pca_by_tc.png)</span>{width=70%}</span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a>Even though PCA never saw $T_c$, the colour changes smoothly along PC1: the correlation between PC1 and</span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a>$\log_{10} T_c$ is $+0.713$. Materials above 77 K sit at PC1 $\approx +4.7$ on average, and those below 10 K at</span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a>PC1 $\approx -5.1$.</span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a><span class="al">![Loadings of the top 12 features on PC1 and PC2.](superconductor/fig6_pc_loadings.png)</span></span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a><span class="fu">### 2. Clusters: the cuprates separate on their own</span></span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a><span class="al">![K-means with K = 3, fit on all 81 standardized features, shown in the PCA plane.](superconductor/fig5_clusters_K3_in_pca.png)</span>{width=70%}</span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Cluster <span class="pp">|</span> Materials <span class="pp">|</span> Median $T_c$ <span class="pp">|</span> Above 77 K <span class="pp">|</span> Cu and O present <span class="pp">|</span> Enriched elements <span class="pp">|</span></span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|---|</span></span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 0 <span class="pp">|</span> 4,524 <span class="pp">|</span> 3.7 K <span class="pp">|</span> 0.0% <span class="pp">|</span> 0.0% <span class="pp">|</span> Sn, In, Zr, Sb, Au, Os <span class="pp">|</span></span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 1 <span class="pp">|</span> 4,990 <span class="pp">|</span> 7.4 K <span class="pp">|</span> 0.1% <span class="pp">|</span> 0.0% <span class="pp">|</span> B, C, Si, Se, Mg, Be <span class="pp">|</span></span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2 <span class="pp">|</span> 11,749 <span class="pp">|</span> 55.3 K <span class="pp">|</span> 33.1% <span class="pp">|</span> 89.6% <span class="pp">|</span> O, Cu, Sr, Ca, F, Sm <span class="pp">|</span></span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a><span class="al">![$\log_{10} T_c$ by cluster. The dashed line is 77 K.](superconductor/fig7_tc_boxplot_K3.png)</span>{width=65%}</span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a>The three clusters are three recognizable families:</span>
+<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cluster 2 is the high-$T_c$ oxides.** All but three of the 10,532 copper oxides land here, and it holds</span>
+<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a>  3,889 of the 3,895 materials above 77 K. Its 1,220 non-cuprate members are mostly other oxides and</span>
+<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a>  unconventional superconductors: 564 contain both iron and arsenic (the iron pnictides, the second high-$T_c$</span>
+<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a>  family, discovered in 2008), and 155 contain barium and bismuth (the bismuthates).</span>
+<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cluster 1 is light-element conventional superconductors**: borides, carbides, silicides and selenides,</span>
+<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a>  the chemistry of MgB₂.</span>
+<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cluster 0 is heavy-metal conventional superconductors**: alloys and intermetallics of tin, indium,</span>
+<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a>  zirconium and the precious metals, the classic BCS superconductors.</span>
+<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a>Cluster membership explains $\eta^2 = 0.52$ of the variance in $\log_{10} T_c$ (Kruskal–Wallis</span>
+<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>$H = 12{,}131$, $p &lt; 10^{-300}$; every pair of clusters differs at $p_{\text{adj}} &lt; 10^{-200}$). The clustering was</span>
+<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>done without $T_c$, so this is structure the composition features carry on their own.</span>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a>**The six exceptions** are the materials above 77 K that fall outside cluster 2, and each has an explanation</span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>outside the features:</span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**H₂S (185 K)** superconducts only in a diamond-anvil cell at about 150 GPa. Pressure is not in the features.</span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**"Y1Ba23O" (90 K)** looks like a mistyped YBCO entry: its formula has no copper.</span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**C₆₀ intercalated with CHBr₃ (115 K) and CHCl₃ (80 K)** come from papers retracted in 2002 after a</span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a>  misconduct investigation (J. H. Schön).</span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Na₀.₀₅WO₃ (91 K)** comes from a report of superconducting islands on about 10% of a crystal's surface, not a</span>
+<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a>  bulk superconductor. A second tungsten-oxide entry, HWO₃ at 120 K, I could not trace.</span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a>Five more entries above 77 K are cuprates whose formulas lost their copper, such as "Bi2Sr2Ca2O" for the</span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a>cuprate BSCCO-2223 and a mercury cuprate written without Cu. Their formulas say they are not copper oxides, yet</span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>the clustering put all five in the high-$T_c$ cluster anyway: the rest of their composition still looks like a</span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>cuprate's.</span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a><span class="fu">### 3. Is K = 3 a real choice?</span></span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a><span class="al">![K-means scores for K = 2 to 6: inertia, silhouette, and (evaluation only) the variance in $\log_{10} T_c$ explained.](superconductor/fig3_kmeans_evaluation.png)</span></span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>The silhouette is highest at $K = 2$ (0.344 vs 0.313 at $K = 3$), so choosing $K = 3$ needs a reason. Two</span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a>checks supply it:</span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a><span class="al">![Left: agreement (adjusted Rand index) between the reported clustering and five reruns with other random seeds. Right: how well the single best cluster matches the cuprate label.](superconductor/fig9_k_choice.png)</span></span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> K <span class="pp">|</span> Silhouette <span class="pp">|</span> Stability (ARI across seeds) <span class="pp">|</span> Cuprate cluster precision <span class="pp">|</span> Recall <span class="pp">|</span></span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|</span></span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2 <span class="pp">|</span> 0.344 <span class="pp">|</span> 0.997 <span class="pp">|</span> 0.844 <span class="pp">|</span> 1.000 <span class="pp">|</span></span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **3** | 0.313 | **1.000** <span class="pp">|</span> 0.896 <span class="pp">|</span> 1.000 <span class="pp">|</span></span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 4 <span class="pp">|</span> 0.303 <span class="pp">|</span> 0.872 <span class="pp">|</span> 0.986 <span class="pp">|</span> 0.988 <span class="pp">|</span></span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 5 <span class="pp">|</span> 0.254 <span class="pp">|</span> 0.831 <span class="pp">|</span> 0.972 <span class="pp">|</span> 0.807 <span class="pp">|</span></span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 6 <span class="pp">|</span> 0.263 <span class="pp">|</span> 0.868 <span class="pp">|</span> 0.990 <span class="pp">|</span> 0.805 <span class="pp">|</span></span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**$K = 2$ already finds the cuprates.** It splits the data into a cluster that is 84% cuprates (median</span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>  $T_c$ 51 K) and one with no cuprates at all (median 5 K). That is the main result, and it is the clustering the</span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a>  silhouette prefers.</span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**$K = 3$ keeps that split and divides the conventional superconductors** into the heavy-metal and</span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>  light-element families, which the composition table shows are chemically distinct. It is also the most stable</span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>  choice: five reruns from other random seeds reproduce it exactly (ARI 1.000).</span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**From $K = 4$ up, the clusters stop being reproducible** (ARI 0.83–0.87 across seeds), so those partitions</span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a>  depend on the random start rather than on the data.</span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>**Skewed features.** K-means on skewed data can split on a few extreme values. Repeating the whole clustering</span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>after a Yeo–Johnson power transform, which brings every feature to $|\text{skewness}| &lt; 2$, gives essentially the same</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>clusters: ARI 0.96 for $K = 2$ and 0.92 for $K = 3$ against the original, with the same cuprate recovery (F1 0.945).</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>Refitting on the 15,170 unique feature vectors only gives ARI 0.85 against the original. The structure is not an</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>artifact of skew or duplicates.</span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a><span class="fu">### 4. Do nearby materials have similar $T_c$?</span></span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="al">![Grouped 5-fold cross-validated $R^2$ of a 20-nearest-neighbour regression for $\log_{10} T_c$.](superconductor/fig8_knn_similarity.png)</span>{width=70%}</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Feature space <span class="pp">|</span> $R^2$ on $\log_{10} T_c$ <span class="pp">|</span></span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> PCA, 2 components <span class="pp">|</span> 0.703 <span class="pp">|</span></span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> PCA, 12 components (90% of variance) <span class="pp">|</span> 0.842 <span class="pp">|</span></span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> All 81 standardized features <span class="pp">|</span> 0.851 <span class="pp">|</span></span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>Yes. A material's 20 nearest neighbours in composition space predict its $\log_{10} T_c$ with $R^2 = 0.85$, on</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>compositions the model never saw. Twelve principal components do almost as well as all 81 features, so the</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>information about $T_c$ lives in a low-dimensional part of the feature space.</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a><span class="fu">## Discussion</span></span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>Without ever seeing $T_c$, PCA and K-means on composition features alone rediscover the main division in the</span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>physics of superconductors: copper oxides and their unconventional relatives on one side, conventional BCS</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>superconductors on the other, with the conventional side splitting cleanly into heavy-metal and light-element</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>chemistry. The high-$T_c$ cluster contains 99.8% of the materials above 77 K, and the few exceptions are a data</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>error, retracted or unconfirmed reports, and a high-pressure hydride.</span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>What this does **not** show:</span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No mechanism.** The clusters separate cuprates from conventional superconductors because their *chemistry*</span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>  differs: copper and oxygen in layered oxides versus metals and light elements. Nothing here says why the</span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>  cuprates superconduct at higher temperature.</span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Composition is not the whole material.** The features carry no information about crystal structure, doping</span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>  level, pressure or sample quality, which is why identical compositions can carry different $T_c$, and why H₂S</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>  looks like an ordinary light-element compound.</span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**"Cu and O" is a proxy.** It captures the cuprate family well here, but it is a chemical label, not a test of</span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>  superconducting mechanism.</span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>Next steps: check whether a held-out family (for example, train without the iron pnictides) still lands in the</span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>right cluster, and add structural descriptors to see whether they separate the pnictides from the cuprates.</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a><span class="fu">## How to run it</span></span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>Everything is in one file, <span class="co">[</span><span class="ot">`Superconductor.py`</span><span class="co">](superconductor/Superconductor.py)</span>.</span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>**1. Get the data.** Download the <span class="co">[</span><span class="ot">UCI Superconductivity dataset</span><span class="co">](https://archive.ics.uci.edu/dataset/464/superconductivty+data)</span>,</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>unzip it, and put <span class="in">`train.csv`</span> and <span class="in">`unique_m.csv`</span> in a <span class="in">`data/`</span> folder next to the script.</span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>**2. Install the requirements.**</span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install numpy pandas matplotlib seaborn scipy scikit-learn</span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>**3. Run it.**</span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> Superconductor.py</span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>The full analysis takes about 25 seconds. It writes every figure on this page to a <span class="in">`figures/`</span> folder, along with</span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a><span class="in">`figures/summary.txt`</span>, a text report containing every number quoted here.</span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a><span class="fu">## How this was built</span></span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>As in the course's agentic sessions, I directed the project and Claude Code wrote most of the code. I chose the</span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>dataset and the rule that $T_c$ stays out of the unsupervised methods, and I interpreted the results. A review</span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>afterward added the checks in Results §3: stability across random seeds, cuprate recovery for each $K$, and the</span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>power-transform test for skewed features. Those checks are what justify $K = 3$, so the choice rests on evidence,</span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>not on which answer looked best.</span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>*Data: UCI Machine Learning Repository, Superconductivity dataset (K. Hamidieh, 2018), compiled from the NIMS</span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>SuperCon database.*</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">
