@@ -13,6 +13,7 @@ Run one of these:
   Add --zone to optimize / skubal / skubal-viz to make every pitch target the strike zone (default: fastballs
   target the zone, breaking and offspeed pitches target a chase band just outside it).
   python3 MLB_Pitch_Optimization.py compare    run gradient, Bayesian, annealing, and genetic search on every pitch type
+  python3 MLB_Pitch_Optimization.py skubal-compare  the same comparison on Skubal's own pitches
 
 Sections:
   1. Physics: the differentiable flight model (gravity, drag, Magnus force)
@@ -996,6 +997,7 @@ def explore():
 # =============================================================================
 
 COMPARE_BUDGET = 400
+BAYES_MAX_CALLS = 100  # Bayesian optimization is far costlier per evaluation; see search_bayesian
 COMPARE_PATH = "method_comparison.csv"
 
 
@@ -1020,7 +1022,9 @@ def search_bayesian(cfg, budget):
     def objective(x):
         return -float(f(jnp.asarray(x, dtype=jnp.float32)))
 
-    result = gp_minimize(objective, dims, n_calls=budget, random_state=0)
+    # A Gaussian process is refit after every evaluation, so the cost per step grows with the number of points:
+    # at 400 evaluations one pitch took over 9 minutes (Adam: 10 s). Capped at BAYES_MAX_CALLS evaluations.
+    result = gp_minimize(objective, dims, n_calls=min(budget, BAYES_MAX_CALLS), random_state=0)
     return jnp.asarray(result.x, dtype=jnp.float32), len(result.func_vals)
 
 
@@ -1075,9 +1079,12 @@ METHODS = {
 }
 
 
-def compare_methods():
+def compare_methods(pitches=None, out_path=COMPARE_PATH):
+    """Run every search method on each pitch with the same reward and evaluation budget. Defaults to the
+    generic pitch table; skubal-compare passes Skubal's own pitches (after setting his release point)."""
+    pitches = PITCHES if pitches is None else pitches
     rows = []
-    for code, cfg in PITCHES.items():
+    for code, cfg in pitches.items():
         axis = pitch_break_axis(cfg)
         f = _reward_fn(cfg)  # uses the pitch's target and break direction
         for name, search in METHODS.items():
@@ -1094,6 +1101,8 @@ def compare_methods():
                 "spin_axis_deg": round(float(params[2]), 1),
                 "break_in": round(float(break_inches(params, axis)), 1),
                 "in_zone": bool(in_zone(crossing)),
+                "target": cfg["target"],
+                "on_target": bool(in_target(crossing, cfg)),
                 "target_rate_noise": round(robustness(params, cfg), 3),
                 "evaluations": evals,
                 "seconds": round(seconds, 2),
@@ -1102,13 +1111,20 @@ def compare_methods():
             print(row)
 
     table = pd.DataFrame(rows)
-    table.to_csv(COMPARE_PATH, index=False)
+    table.to_csv(out_path, index=False)
     best = table.loc[table.groupby("code")["reward"].idxmax(), ["code", "method", "reward"]]
     print()
     print(table.to_string(index=False))
     print("\nBest method per pitch (highest reward):")
     print(best.to_string(index=False))
-    print(f"\nSaved {COMPARE_PATH}")
+    print(f"\nSaved {out_path}")
+    return table
+
+
+def compare_skubal():
+    """The method comparison on Skubal's own pitches, from his release point (chase targets as in `skubal`)."""
+    pitches, _ = setup_skubal()
+    return compare_methods(pitches, out_path="skubal_method_comparison.csv")
 
 
 # =============================================================================
@@ -1289,6 +1305,7 @@ MODES = {
     "selftest": selftest,
     "skubal-all": skubal_all,
     "compare": compare_methods,
+    "skubal-compare": compare_skubal,
 }
 
 # Mode used when the file is run with no arguments (for example, from the editor's play button).

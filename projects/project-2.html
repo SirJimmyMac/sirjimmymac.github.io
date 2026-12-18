@@ -391,6 +391,7 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#how-well-does-the-physics-match-skubal" id="toc-how-well-does-the-physics-match-skubal" class="nav-link" data-scroll-target="#how-well-does-the-physics-match-skubal">1. How well does the physics match Skubal?</a></li>
   <li><a href="#optimized-pitches" id="toc-optimized-pitches" class="nav-link" data-scroll-target="#optimized-pitches">2. Optimized pitches</a></li>
+  <li><a href="#gradients-vs-derivative-free-search" id="toc-gradients-vs-derivative-free-search" class="nav-link" data-scroll-target="#gradients-vs-derivative-free-search">3. Gradients vs derivative-free search</a></li>
   </ul></li>
   <li><a href="#discussion-and-next-steps" id="toc-discussion-and-next-steps" class="nav-link" data-scroll-target="#discussion-and-next-steps">Discussion and next steps</a></li>
   <li><a href="#how-to-run-it" id="toc-how-to-run-it" class="nav-link" data-scroll-target="#how-to-run-it">How to run it</a></li>
@@ -549,8 +550,8 @@ R = \underbrace{T(\text{plate crossing})}_{0\ \text{to}\ 1} \;-\; 0.5\, d_{\text
 </table>
 <p>The model gets the shape right: fastball “rise”, the sinker and changeup running to the arm side, and the curveball dropping. It nails the fastball’s vertical break (16.9 vs 17.0 in). The biggest misses follow a pattern:</p>
 <ul>
-<li>The model <strong>under-predicts the sinker’s and changeup’s arm-side run</strong>. Those pitches are known to get extra movement from seam effects on the airflow, which a pure Magnus model leaves out. The gap shows up directly in the data: the direction the ball actually moved differs from Statcast’s measured spin axis by about 18° for the sinker and 21° for the changeup (30° for the slider). Pure Magnus force always pushes along the spin axis, so it can’t produce that difference.</li>
-<li>It <strong>over-predicts the curveball’s drop</strong>, which suggests a single lift-coefficient curve overstates how much of that pitch’s spin is useful.</li>
+<li>The model <strong>under-predicts the sinker’s and changeup’s arm-side run</strong>. Those pitches are known to get extra movement from seam effects on the airflow, which a pure Magnus model leaves out. The gap shows up directly in the data: the direction the ball actually moved differs from Statcast’s measured spin axis by about 18° for the sinker and 21° for the changeup (30° for the slider). The Magnus force is perpendicular to the spin axis, so Statcast’s spin-axis angle already fixes the direction a pure Magnus force would push the ball; a pure Magnus model can’t produce that difference.</li>
+<li>It <strong>over-predicts the breaking balls</strong>: the curveball’s drop (−13.1 vs −5.0 in) and the slider’s vertical break (9.7 vs 4.8 in), about 2.3 and 1.7 times their measured movement. With Savant’s active-spin values, a single lift-coefficient curve overstates how much of these pitches’ spin is useful.</li>
 </ul>
 </section>
 <section id="optimized-pitches" class="level3">
@@ -665,6 +666,86 @@ R = \underbrace{T(\text{plate crossing})}_{0\ \text{to}\ 1} \;-\; 0.5\, d_{\text
 <li>When every pitch is told to target the zone instead, each one still finds a strike, with 84–89% robustness.</li>
 </ul>
 </section>
+<section id="gradients-vs-derivative-free-search" class="level3">
+<h3 class="anchored" data-anchor-id="gradients-vs-derivative-free-search">3. Gradients vs derivative-free search</h3>
+<p>Does following the gradient through the ODE solver actually help? I gave five search methods the same reward for each of Skubal’s pitches: Adam from one start (so it is comparable with the others), Bayesian optimization with a Gaussian process, simulated annealing, a genetic algorithm (differential evolution) and pure random search. Each gets 400 reward evaluations, except Bayesian optimization, which gets 100 (see below).</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Pitch</th>
+<th>Adam (gradient)</th>
+<th>Bayesian</th>
+<th>Genetic</th>
+<th>Annealing</th>
+<th>Random</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Four-seam fastball</td>
+<td>1.390</td>
+<td><strong>1.392</strong></td>
+<td>1.391</td>
+<td>1.385</td>
+<td>1.373</td>
+</tr>
+<tr class="even">
+<td>Sinker</td>
+<td>1.285</td>
+<td><strong>1.290</strong></td>
+<td>1.284</td>
+<td>1.264</td>
+<td>1.268</td>
+</tr>
+<tr class="odd">
+<td>Changeup</td>
+<td>0.885</td>
+<td><strong>0.891</strong></td>
+<td>0.887</td>
+<td>0.727</td>
+<td>0.822</td>
+</tr>
+<tr class="even">
+<td>Slider</td>
+<td>1.099</td>
+<td><strong>1.103</strong></td>
+<td>1.100</td>
+<td>1.056</td>
+<td>1.084</td>
+</tr>
+<tr class="odd">
+<td>Curveball</td>
+<td><strong>1.331</strong></td>
+<td>1.325</td>
+<td>1.329</td>
+<td>1.321</td>
+<td>1.315</td>
+</tr>
+<tr class="even">
+<td>Evaluations</td>
+<td>400</td>
+<td>100</td>
+<td>365 (average)</td>
+<td>400</td>
+<td>400</td>
+</tr>
+<tr class="odd">
+<td>Time per pitch</td>
+<td>7 s</td>
+<td>33 s</td>
+<td>2 s</td>
+<td>2 s</td>
+<td>2 s</td>
+</tr>
+</tbody>
+</table>
+<p>Reward (higher is better); 0.01 of reward is half an inch of break. Times are from a two-core test machine, and Adam’s includes compiling the gradient. Full results: <a href="pitch/skubal_method_comparison.csv"><code>skubal_method_comparison.csv</code></a>.</p>
+<ul>
+<li><strong>Adam, Bayesian optimization and the genetic algorithm tie.</strong> On every pitch they finish within 0.01 of each other, half an inch of break. The landscape is smooth and the answers mostly sit at the edges of Skubal’s ranges, so any competent method finds them.</li>
+<li><strong>Random search is always a little worse, and annealing fails once.</strong> On the changeup, annealing settled on a pitch with 13.6 in of rise; the other methods got the rise down to about 5.5 in, which is what the reward asks for.</li>
+<li><strong>Cost per evaluation decides the winner.</strong> One simulated pitch is cheap here (about 5 ms, including Python overhead), so the derivative-free methods run fastest. Bayesian optimization spends its time refitting its statistical model after every evaluation: 100 evaluations took 33 s per pitch, and an attempt at 400 ran for over 9 minutes on a single pitch, which is why it was capped. Gradients would pay off with many more parameters than these five, or with a simulation too slow to call thousands of times.</li>
+</ul>
+</section>
 </section>
 <section id="discussion-and-next-steps" class="level2">
 <h2 class="anchored" data-anchor-id="discussion-and-next-steps">Discussion and next steps</h2>
@@ -673,7 +754,7 @@ R = \underbrace{T(\text{plate crossing})}_{0\ \text{to}\ 1} \;-\; 0.5\, d_{\text
 <ul>
 <li>fit one spin-efficiency factor per pitch, then check it on a second pitcher;</li>
 <li>add velocity and pitch-to-pitch tunneling to the reward;</li>
-<li>compare gradient descent with Bayesian optimization, simulated annealing and a genetic algorithm (all already implemented in the code’s <code>compare</code> mode).</li>
+<li>optimize the whole arsenal together, with more parameters (release point, seam orientation), where gradients should pull ahead of derivative-free search.</li>
 </ul>
 </section>
 <section id="how-to-run-it" class="level2">
@@ -763,10 +844,14 @@ R = \underbrace{T(\text{plate crossing})}_{0\ \text{to}\ 1} \;-\; 0.5\, d_{\text
 <td>Optimize every pitch type for a generic pitcher</td>
 </tr>
 <tr class="even">
-<td><code>python3 MLB_Pitch_Optimization.py compare</code></td>
-<td>Compare Adam with Bayesian, annealing, genetic and random search (needs <code>scipy</code> and <code>scikit-optimize</code>)</td>
+<td><code>python3 MLB_Pitch_Optimization.py skubal-compare</code></td>
+<td>Compare Adam with Bayesian, annealing, genetic and random search on Skubal’s pitches (needs <code>scipy</code> and <code>scikit-optimize</code>; about 4 minutes)</td>
 </tr>
 <tr class="odd">
+<td><code>python3 MLB_Pitch_Optimization.py compare</code></td>
+<td>The same comparison for a generic pitcher’s 12 pitch types</td>
+</tr>
+<tr class="even">
 <td><code>python3 MLB_Pitch_Optimization.py explore</code></td>
 <td>Interactive menu: simulate one pitch, sweep one input, or animate</td>
 </tr>
@@ -1461,136 +1546,170 @@ R = \underbrace{T(\text{plate crossing})}_{0\ \text{to}\ 1} \;-\; 0.5\, d_{\text
 <span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The model **under-predicts the sinker’s and changeup’s arm-side run**. Those pitches are known</span>
 <span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a>  to get extra movement from seam effects on the airflow, which a pure Magnus model leaves out. The gap shows up directly in the data: the direction the ball actually moved differs from</span>
 <span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a>  Statcast's measured spin axis by about 18° for the sinker and 21° for the changeup (30° for the</span>
-<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a>  slider). Pure Magnus force always pushes along the spin axis, so it can't produce that difference.</span>
-<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>It **over-predicts the curveball’s drop**, which suggests a single lift-coefficient curve</span>
-<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a>  overstates how much of that pitch’s spin is useful.</span>
-<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a><span class="fu">### 2. Optimized pitches</span></span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a>  slider). The Magnus force is perpendicular to the spin axis, so Statcast's spin-axis angle already fixes</span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a>  the direction a pure Magnus force would push the ball; a pure Magnus model can't produce that difference.</span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>It **over-predicts the breaking balls**: the curveball's drop (−13.1 vs −5.0 in) and the slider's</span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a>  vertical break (9.7 vs 4.8 in), about 2.3 and 1.7 times their measured movement. With Savant's</span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a>  active-spin values, a single lift-coefficient curve overstates how much of these pitches' spin is useful.</span>
 <span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a><span class="al">![Skubal’s five optimized pitches from release to the plate. The fastball and sinker finish in the zone; the changeup, slider and curveball finish in the chase band just outside it.](pitch/skubal_paths.png)</span></span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a><span class="fu">### 2. Optimized pitches</span></span>
 <span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pitch <span class="pp">|</span> Target <span class="pp">|</span> Speed (mph) <span class="pp">|</span> Total spin (rpm) <span class="pp">|</span> H / V break (in) <span class="pp">|</span> On target <span class="pp">|</span> Still on target with release noise <span class="pp">|</span></span>
-<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|---|---|</span></span>
-<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Four-seam fastball <span class="pp">|</span> zone <span class="pp">|</span> 95.8 <span class="pp">|</span> 2,498 <span class="pp">|</span> 0.4 / 19.6 <span class="pp">|</span> yes <span class="pp">|</span> 89% <span class="pp">|</span></span>
-<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Sinker <span class="pp">|</span> zone <span class="pp">|</span> 95.6 <span class="pp">|</span> 2,382 <span class="pp">|</span> 14.5 / 11.7 <span class="pp">|</span> yes <span class="pp">|</span> 88% <span class="pp">|</span></span>
-<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Changeup <span class="pp">|</span> chase <span class="pp">|</span> 89.6 <span class="pp">|</span> 1,687 <span class="pp">|</span> 14.4 / 5.5 <span class="pp">|</span> yes <span class="pp">|</span> 30% <span class="pp">|</span></span>
-<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Slider <span class="pp">|</span> chase <span class="pp">|</span> 87.6 <span class="pp">|</span> 2,355 <span class="pp">|</span> −5.1 / 9.2 <span class="pp">|</span> yes <span class="pp">|</span> 33% <span class="pp">|</span></span>
-<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Curveball <span class="pp">|</span> chase <span class="pp">|</span> 79.3 <span class="pp">|</span> 2,648 <span class="pp">|</span> −3.4 / −16.6 <span class="pp">|</span> yes <span class="pp">|</span> 28% <span class="pp">|</span></span>
-<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a>"Release noise" means 200 releases varied by about 1 mph and 0.5°.</span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a><span class="al">![Skubal’s five optimized pitches from release to the plate. The fastball and sinker finish in the zone; the changeup, slider and curveball finish in the chase band just outside it.](pitch/skubal_paths.png)</span></span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pitch <span class="pp">|</span> Target <span class="pp">|</span> Speed (mph) <span class="pp">|</span> Total spin (rpm) <span class="pp">|</span> H / V break (in) <span class="pp">|</span> On target <span class="pp">|</span> Still on target with release noise <span class="pp">|</span></span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|---|---|</span></span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Four-seam fastball <span class="pp">|</span> zone <span class="pp">|</span> 95.8 <span class="pp">|</span> 2,498 <span class="pp">|</span> 0.4 / 19.6 <span class="pp">|</span> yes <span class="pp">|</span> 89% <span class="pp">|</span></span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Sinker <span class="pp">|</span> zone <span class="pp">|</span> 95.6 <span class="pp">|</span> 2,382 <span class="pp">|</span> 14.5 / 11.7 <span class="pp">|</span> yes <span class="pp">|</span> 88% <span class="pp">|</span></span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Changeup <span class="pp">|</span> chase <span class="pp">|</span> 89.6 <span class="pp">|</span> 1,687 <span class="pp">|</span> 14.4 / 5.5 <span class="pp">|</span> yes <span class="pp">|</span> 30% <span class="pp">|</span></span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Slider <span class="pp">|</span> chase <span class="pp">|</span> 87.6 <span class="pp">|</span> 2,355 <span class="pp">|</span> −5.1 / 9.2 <span class="pp">|</span> yes <span class="pp">|</span> 33% <span class="pp">|</span></span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Curveball <span class="pp">|</span> chase <span class="pp">|</span> 79.3 <span class="pp">|</span> 2,648 <span class="pp">|</span> −3.4 / −16.6 <span class="pp">|</span> yes <span class="pp">|</span> 28% <span class="pp">|</span></span>
 <span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a>**Interactive 3D animations of the optimized pitches** (drag to rotate, scroll to zoom):</span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a>"Release noise" means 200 releases varied by about 1 mph and 0.5°.</span>
 <span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a>::: {.panel-tabset}</span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a>**Interactive 3D animations of the optimized pitches** (drag to rotate, scroll to zoom):</span>
 <span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Four-seamer</span></span>
-<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_FF.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
-<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Sinker</span></span>
-<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_SI.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
-<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Changeup</span></span>
-<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_CH.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
-<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Slider</span></span>
-<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_SL.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
-<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Curveball</span></span>
-<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_CU.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
-<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a>::: {.panel-tabset}</span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Four-seamer</span></span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_FF.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Sinker</span></span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_SI.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Changeup</span></span>
+<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_CH.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
+<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Slider</span></span>
+<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_SL.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
+<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Curveball</span></span>
+<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"pitch/skubal_CU.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"560"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
 <span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a>**What the optimizer found:**</span>
+<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spin rate went to the top of Skubal’s range for three of five pitches** (fastball, slider and</span>
-<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a>  curveball). More spin means more Magnus force, so there the answer is set by his physical</span>
-<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>  limits, not by a trade-off.</span>
-<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The fastball came out slower than his median** (95.8 vs 97.6 mph). A slower pitch spends more</span>
-<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a>  time in the air, so the same spin bends it further. The reward doesn’t value velocity itself,</span>
-<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a>  which is a real limitation: in a game, speed matters on its own.</span>
-<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Zone pitches are robust; chase pitches are not.** With small release errors, the fastball and</span>
-<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>  sinker still land in the zone about 88% of the time, but the chase pitches hit their 5-inch-wide</span>
-<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a>  band only about 30% of the time. Pitching to the edges takes far more precision.</span>
-<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>When every pitch is told to target the zone instead, each one still finds a strike, with</span>
-<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a>  84–89% robustness.</span>
-<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a><span class="fu">## Discussion and next steps</span></span>
+<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a>**What the optimizer found:**</span>
+<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spin rate went to the top of Skubal’s range for three of five pitches** (fastball, slider and</span>
+<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>  curveball). More spin means more Magnus force, so there the answer is set by his physical</span>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a>  limits, not by a trade-off.</span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The fastball came out slower than his median** (95.8 vs 97.6 mph). A slower pitch spends more</span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>  time in the air, so the same spin bends it further. The reward doesn’t value velocity itself,</span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>  which is a real limitation: in a game, speed matters on its own.</span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Zone pitches are robust; chase pitches are not.** With small release errors, the fastball and</span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a>  sinker still land in the zone about 88% of the time, but the chase pitches hit their 5-inch-wide</span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a>  band only about 30% of the time. Pitching to the edges takes far more precision.</span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>When every pitch is told to target the zone instead, each one still finds a strike, with</span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a>  84–89% robustness.</span>
 <span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a>A three-force model with no fitted parameters predicts a real pitcher’s movement to within about</span>
-<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a>6 inches, and gradients taken straight through the ODE solver make it a practical optimizer. The</span>
-<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a>main gaps are physical: seam effects on sinkers and changeups, and spin-efficiency estimates for</span>
-<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>breaking balls.</span>
-<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>Next steps:</span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a><span class="fu">### 3. Gradients vs derivative-free search</span></span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a>Does following the gradient through the ODE solver actually help? I gave five search methods the same reward for</span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>each of Skubal's pitches: Adam from one start (so it is comparable with the others), Bayesian optimization with a</span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>Gaussian process, simulated annealing, a genetic algorithm (differential evolution) and pure random search. Each</span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>gets 400 reward evaluations, except Bayesian optimization, which gets 100 (see below).</span>
 <span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>fit one spin-efficiency factor per pitch, then check it on a second pitcher;</span>
-<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>add velocity and pitch-to-pitch tunneling to the reward;</span>
-<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>compare gradient descent with Bayesian optimization, simulated annealing and a genetic</span>
-<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>  algorithm (all already implemented in the code’s <span class="in">`compare`</span> mode).</span>
-<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a><span class="fu">## How to run it</span></span>
-<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>Everything is in one file, <span class="co">[</span><span class="ot">`MLB_Pitch_Optimization.py`</span><span class="co">](pitch/MLB_Pitch_Optimization.py)</span>. Running it with no</span>
-<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>arguments performs the full analysis.</span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pitch <span class="pp">|</span> Adam (gradient) <span class="pp">|</span> Bayesian <span class="pp">|</span> Genetic <span class="pp">|</span> Annealing <span class="pp">|</span> Random <span class="pp">|</span></span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|---|</span></span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Four-seam fastball <span class="pp">|</span> 1.390 <span class="pp">|</span> **1.392** <span class="pp">|</span> 1.391 <span class="pp">|</span> 1.385 <span class="pp">|</span> 1.373 <span class="pp">|</span></span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Sinker <span class="pp">|</span> 1.285 <span class="pp">|</span> **1.290** <span class="pp">|</span> 1.284 <span class="pp">|</span> 1.264 <span class="pp">|</span> 1.268 <span class="pp">|</span></span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Changeup <span class="pp">|</span> 0.885 <span class="pp">|</span> **0.891** <span class="pp">|</span> 0.887 <span class="pp">|</span> 0.727 <span class="pp">|</span> 0.822 <span class="pp">|</span></span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Slider <span class="pp">|</span> 1.099 <span class="pp">|</span> **1.103** <span class="pp">|</span> 1.100 <span class="pp">|</span> 1.056 <span class="pp">|</span> 1.084 <span class="pp">|</span></span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Curveball <span class="pp">|</span> **1.331** <span class="pp">|</span> 1.325 <span class="pp">|</span> 1.329 <span class="pp">|</span> 1.321 <span class="pp">|</span> 1.315 <span class="pp">|</span></span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Evaluations <span class="pp">|</span> 400 <span class="pp">|</span> 100 <span class="pp">|</span> 365 (average) <span class="pp">|</span> 400 <span class="pp">|</span> 400 <span class="pp">|</span></span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Time per pitch <span class="pp">|</span> 7 s <span class="pp">|</span> 33 s <span class="pp">|</span> 2 s <span class="pp">|</span> 2 s <span class="pp">|</span> 2 s <span class="pp">|</span></span>
 <span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>**1. Install the requirements.** You need Python 3.11 or newer.</span>
-<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
-<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install jax diffrax optax numpy pandas matplotlib pybaseball plotly</span>
-<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a><span class="in">`pybaseball`</span> downloads the Statcast data and <span class="in">`plotly`</span> draws the 3D animations. If either is missing, the script</span>
-<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>says so and skips that step instead of crashing.</span>
-<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>**2. Run it.** Put the file in an empty folder, then press **Run** in VS Code or type:</span>
-<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
-<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> MLB_Pitch_Optimization.py</span>
-<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>The first run downloads the full 2025 MLB season from Statcast, one month at a time, into a <span class="in">`data/`</span> folder. That</span>
-<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>takes a while. Later runs reuse the download, and the full analysis then takes about 4 minutes.</span>
-<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>**3. What it does.** The default run goes through six steps in order:</span>
-<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Downloads 2025 Statcast pitch data, or reuses it.</span>
-<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Runs the self-tests: the no-spin, no-drag projectile limit, time-step convergence, spin direction, left/right</span>
-<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>   mirror symmetry, and autodiff gradients against finite differences.</span>
-<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Compares the model with Skubal's measured movement (no fitted parameters).</span>
-<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Optimizes his pitches with fastballs aimed at the zone and the other pitches aimed at the chase band.</span>
-<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Optimizes them again with every pitch aimed at the zone.</span>
-<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>Writes a 3D animation of each optimized pitch and opens it in the browser.</span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>Reward (higher is better); 0.01 of reward is half an inch of break. Times are from a two-core test machine, and Adam's</span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>includes compiling the gradient. Full results: <span class="co">[</span><span class="ot">`skubal_method_comparison.csv`</span><span class="co">](pitch/skubal_method_comparison.csv)</span>.</span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Adam, Bayesian optimization and the genetic algorithm tie.** On every pitch they finish within 0.01 of each other,</span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a>  half an inch of break. The landscape is smooth and the answers mostly sit at the edges of Skubal's ranges, so any</span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>  competent method finds them.</span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Random search is always a little worse, and annealing fails once.** On the changeup, annealing settled on a pitch</span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>  with 13.6 in of rise; the other methods got the rise down to about 5.5 in, which is what the reward asks for.</span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cost per evaluation decides the winner.** One simulated pitch is cheap here (about 5 ms, including Python</span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>  overhead), so the derivative-free methods run fastest. Bayesian optimization spends its time refitting its</span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>  statistical model after every evaluation: 100 evaluations took 33 s per pitch, and an attempt at 400 ran for over</span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>  9 minutes on a single pitch, which is why it was capped. Gradients would pay off with many more parameters than</span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>  these five, or with a simulation too slow to call thousands of times.</span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a><span class="fu">## Discussion and next steps</span></span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>A three-force model with no fitted parameters predicts a real pitcher’s movement to within about</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>6 inches, and gradients taken straight through the ODE solver make it a practical optimizer. The</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>main gaps are physical: seam effects on sinkers and changeups, and spin-efficiency estimates for</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>breaking balls.</span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>Next steps:</span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>fit one spin-efficiency factor per pitch, then check it on a second pitcher;</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>add velocity and pitch-to-pitch tunneling to the reward;</span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>optimize the whole arsenal together, with more parameters (release point, seam orientation), where gradients</span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>  should pull ahead of derivative-free search.</span>
 <span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>**4. What you get.**</span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a><span class="fu">## How to run it</span></span>
 <span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> File <span class="pp">|</span> Contents <span class="pp">|</span></span>
-<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`summary.md`</span> <span class="pp">|</span> All results in one place: self-tests, physics check, both optimization tables <span class="pp">|</span></span>
-<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`skubal_check.csv`</span>, <span class="in">`skubal_check.png`</span> <span class="pp">|</span> Model vs measured movement for each pitch <span class="pp">|</span></span>
-<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`skubal_results.csv`</span> <span class="pp">|</span> Optimized pitches, chase version <span class="pp">|</span></span>
-<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`skubal_results_zone.csv`</span> <span class="pp">|</span> Optimized pitches, zone version <span class="pp">|</span></span>
-<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`skubal_FF.html`</span> and so on <span class="pp">|</span> Interactive 3D animation of each pitch <span class="pp">|</span></span>
-<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>**Other modes.** You can also run a single step:</span>
-<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Command <span class="pp">|</span> What it does <span class="pp">|</span></span>
-<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py selftest`</span> <span class="pp">|</span> Physics and numerics self-tests only <span class="pp">|</span></span>
-<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py skubal-check`</span> <span class="pp">|</span> Model vs Skubal's measured movement <span class="pp">|</span></span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py skubal`</span> <span class="pp">|</span> Optimize Skubal's pitches (add <span class="in">`--zone`</span> to aim every pitch at the zone) <span class="pp">|</span></span>
-<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py skubal-viz`</span> <span class="pp">|</span> 3D animations of his optimized pitches <span class="pp">|</span></span>
-<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py optimize`</span> <span class="pp">|</span> Optimize every pitch type for a generic pitcher <span class="pp">|</span></span>
-<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py compare`</span> <span class="pp">|</span> Compare Adam with Bayesian, annealing, genetic and random search (needs <span class="in">`scipy`</span> and <span class="in">`scikit-optimize`</span>) <span class="pp">|</span></span>
-<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py explore`</span> <span class="pp">|</span> Interactive menu: simulate one pitch, sweep one input, or animate <span class="pp">|</span></span>
-<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a><span class="fu">## How this was built</span></span>
-<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>As in the course’s agentic sessions, I directed the project and Claude Code wrote most of the</span>
-<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>code. I chose the questions, the pitcher and the targets, ran it on real Statcast data and</span>
-<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>interpreted the results. Each stage has a consistency check (table above), and the physics check</span>
-<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>against Skubal’s measured movement involves no fitting.</span>
-<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>*Data: MLB Statcast (via pybaseball) and Baseball Savant.*</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>Everything is in one file, <span class="co">[</span><span class="ot">`MLB_Pitch_Optimization.py`</span><span class="co">](pitch/MLB_Pitch_Optimization.py)</span>. Running it with no</span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>arguments performs the full analysis.</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>**1. Install the requirements.** You need Python 3.11 or newer.</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install jax diffrax optax numpy pandas matplotlib pybaseball plotly</span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a><span class="in">`pybaseball`</span> downloads the Statcast data and <span class="in">`plotly`</span> draws the 3D animations. If either is missing, the script</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>says so and skips that step instead of crashing.</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>**2. Run it.** Put the file in an empty folder, then press **Run** in VS Code or type:</span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> MLB_Pitch_Optimization.py</span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>The first run downloads the full 2025 MLB season from Statcast, one month at a time, into a <span class="in">`data/`</span> folder. That</span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>takes a while. Later runs reuse the download, and the full analysis then takes about 4 minutes.</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>**3. What it does.** The default run goes through six steps in order:</span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Downloads 2025 Statcast pitch data, or reuses it.</span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Runs the self-tests: the no-spin, no-drag projectile limit, time-step convergence, spin direction, left/right</span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>   mirror symmetry, and autodiff gradients against finite differences.</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Compares the model with Skubal's measured movement (no fitted parameters).</span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Optimizes his pitches with fastballs aimed at the zone and the other pitches aimed at the chase band.</span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Optimizes them again with every pitch aimed at the zone.</span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>Writes a 3D animation of each optimized pitch and opens it in the browser.</span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>**4. What you get.**</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> File <span class="pp">|</span> Contents <span class="pp">|</span></span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`summary.md`</span> <span class="pp">|</span> All results in one place: self-tests, physics check, both optimization tables <span class="pp">|</span></span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`skubal_check.csv`</span>, <span class="in">`skubal_check.png`</span> <span class="pp">|</span> Model vs measured movement for each pitch <span class="pp">|</span></span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`skubal_results.csv`</span> <span class="pp">|</span> Optimized pitches, chase version <span class="pp">|</span></span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`skubal_results_zone.csv`</span> <span class="pp">|</span> Optimized pitches, zone version <span class="pp">|</span></span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`skubal_FF.html`</span> and so on <span class="pp">|</span> Interactive 3D animation of each pitch <span class="pp">|</span></span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>**Other modes.** You can also run a single step:</span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Command <span class="pp">|</span> What it does <span class="pp">|</span></span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py selftest`</span> <span class="pp">|</span> Physics and numerics self-tests only <span class="pp">|</span></span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py skubal-check`</span> <span class="pp">|</span> Model vs Skubal's measured movement <span class="pp">|</span></span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py skubal`</span> <span class="pp">|</span> Optimize Skubal's pitches (add <span class="in">`--zone`</span> to aim every pitch at the zone) <span class="pp">|</span></span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py skubal-viz`</span> <span class="pp">|</span> 3D animations of his optimized pitches <span class="pp">|</span></span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py optimize`</span> <span class="pp">|</span> Optimize every pitch type for a generic pitcher <span class="pp">|</span></span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py skubal-compare`</span> <span class="pp">|</span> Compare Adam with Bayesian, annealing, genetic and random search on Skubal's pitches (needs <span class="in">`scipy`</span> and <span class="in">`scikit-optimize`</span>; about 4 minutes) <span class="pp">|</span></span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py compare`</span> <span class="pp">|</span> The same comparison for a generic pitcher's 12 pitch types <span class="pp">|</span></span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`python3 MLB_Pitch_Optimization.py explore`</span> <span class="pp">|</span> Interactive menu: simulate one pitch, sweep one input, or animate <span class="pp">|</span></span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a><span class="fu">## How this was built</span></span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>As in the course’s agentic sessions, I directed the project and Claude Code wrote most of the</span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>code. I chose the questions, the pitcher and the targets, ran it on real Statcast data and</span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>interpreted the results. Each stage has a consistency check (table above), and the physics check</span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>against Skubal’s measured movement involves no fitting.</span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>*Data: MLB Statcast (via pybaseball) and Baseball Savant.*</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">

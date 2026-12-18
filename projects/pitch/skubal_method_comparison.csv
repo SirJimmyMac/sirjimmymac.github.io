@@ -1,0 +1,26 @@
+code,method,reward,speed_mph,spin_rpm,spin_axis_deg,break_in,in_zone,target,on_target,target_rate_noise,evaluations,seconds
+FF,Gradient (Adam),1.39,95.8,2248,356.9,19.5,True,zone,True,0.875,400,9.54
+FF,Bayesian,1.392,95.6,2252,360.7,19.6,True,zone,True,0.87,100,34.4
+FF,Annealing,1.385,95.6,2213,352.9,19.2,True,zone,True,0.89,400,1.79
+FF,Genetic,1.391,95.7,2250,356.3,19.5,True,zone,True,0.87,225,1.58
+FF,Random (baseline),1.373,99.6,2192,352.2,18.7,True,zone,True,0.865,400,1.75
+SI,Gradient (Adam),1.285,95.5,2067,309.8,14.2,True,zone,True,0.845,400,6.25
+SI,Bayesian,1.29,95.4,2072,308.6,14.5,True,zone,True,0.795,100,31.97
+SI,Annealing,1.264,96.5,2020,313.6,13.2,True,zone,True,0.89,400,1.78
+SI,Genetic,1.284,95.7,2042,309.4,14.2,True,zone,True,0.765,400,1.79
+SI,Random (baseline),1.268,97.5,2006,310.9,13.6,True,zone,True,0.69,400,1.79
+CH,Gradient (Adam),0.885,87.1,1345,291.0,5.7,False,chase,True,0.26,400,6.36
+CH,Bayesian,0.891,90.7,1333,290.5,5.4,False,chase,True,0.25,100,33.22
+CH,Annealing,0.727,88.6,1414,328.3,13.6,False,chase,True,0.235,400,1.84
+CH,Genetic,0.887,87.7,1334,290.7,5.7,False,chase,True,0.21,400,1.83
+CH,Random (baseline),0.822,89.8,1562,301.8,8.9,False,chase,True,0.25,400,1.86
+SL,Gradient (Adam),1.099,87.6,766,28.3,-5.0,False,chase,True,0.295,400,6.4
+SL,Bayesian,1.103,87.5,768,29.3,-5.2,False,chase,True,0.25,100,32.79
+SL,Annealing,1.056,88.9,741,16.3,-2.8,False,chase,True,0.3,401,1.91
+SL,Genetic,1.1,87.6,767,28.4,-5.0,False,chase,True,0.36,400,1.93
+SL,Random (baseline),1.084,92.3,693,27.8,-4.2,False,chase,True,0.345,400,1.86
+CU,Gradient (Adam),1.331,79.2,1422,167.7,-16.5,False,chase,True,0.29,400,6.59
+CU,Bayesian,1.325,82.4,1411,169.4,-16.2,False,chase,True,0.245,100,34.25
+CU,Annealing,1.321,80.7,1386,165.9,-16.1,False,chase,True,0.295,400,1.83
+CU,Genetic,1.329,78.8,1384,169.1,-16.5,False,chase,True,0.16,400,1.93
+CU,Random (baseline),1.315,83.2,1363,166.8,-15.7,False,chase,True,0.285,400,1.91
