@@ -67,49 +67,56 @@
     "href": "projects.html",
     "title": "Projects",
     "section": "",
-    "text": "Three computational projects, each grown from a Friday session in PHYS 7321.\n\n\n\n\n\n\n\n\n\n\n\nIcePredict: a stochastic game engine for NHL win probabilities\n\n\n\nHockey games simulated as a state-dependent Poisson process, benchmarked against Elo and machine learning on 2,686 unseen NHL games.\n\n\n\n\n\n\n\n\n\n\nProject 2: Title goes here\n\n\n\nOne-sentence summary of the problem and the approach.\n\n\n\n\n\n\n\n\n\n\nProject 3: Title goes here\n\n\n\nOne-sentence summary of the problem and the approach.\n\n\n\n\n\n\n\n\nNo matching items"
+    "text": "Three computational projects, each grown from a Friday session in PHYS 7321.\n\n\n\n\n\n\n\n\n\n\n\nIcePredict: a stochastic game engine for NHL win probabilities\n\n\n\nHockey games simulated as a state-dependent Poisson process, benchmarked against Elo and machine learning on 2,686 unseen NHL games.\n\n\n\n\n\n\n\n\n\n\nOptimizing Tarik Skubal’s pitches with a differentiable flight model\n\n\n\nA baseball’s flight (gravity, drag and Magnus force) solved as an ODE in JAX, checked against Statcast, and optimized by gradient descent through the solver.\n\n\n\n\n\n\n\n\n\n\nProject 3: Title goes here\n\n\n\nOne-sentence summary of the problem and the approach.\n\n\n\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "projects/project-2.html",
     "href": "projects/project-2.html",
-    "title": "Project 2: Title goes here",
+    "title": "Optimizing Tarik Skubal’s pitches with a differentiable flight model",
     "section": "",
-    "text": "What physical question does this project answer, and why is it interesting? Start from the Friday session that seeded it."
+    "text": "Grown from the 10/30 Optimization session. It also draws on numerical integration and on gradients computed through a physics simulation. Code: MLB_Pitch_Optimization.py (one file) · Data: 2025 MLB Statcast pitch tracking (via pybaseball) and the Baseball Savant active-spin leaderboard"
   },
   {
-    "objectID": "projects/project-2.html#motivation",
-    "href": "projects/project-2.html#motivation",
-    "title": "Project 2: Title goes here",
-    "section": "",
-    "text": "What physical question does this project answer, and why is it interesting? Start from the Friday session that seeded it."
+    "objectID": "projects/project-2.html#problem",
+    "href": "projects/project-2.html#problem",
+    "title": "Optimizing Tarik Skubal’s pitches with a differentiable flight model",
+    "section": "Problem",
+    "text": "Problem\nA pitcher controls a few things at release: speed, spin rate, the spin axis and the release angle. Physics turns those into the path the ball takes to the plate. I asked two questions:\n\nCan a simple physical model reproduce how a real pitcher’s pitches move?\nWithin that pitcher’s own measured ranges, which release settings give the most movement while still finishing where the pitch is meant to go?\n\nMy test case is Detroit Tigers left-hander Tarik Skubal: all 2,849 of his 2025 regular-season pitches, with his own release point, speeds, spin rates, spin axes and active-spin fractions."
   },
   {
-    "objectID": "projects/project-2.html#method",
-    "href": "projects/project-2.html#method",
-    "title": "Project 2: Title goes here",
-    "section": "Method",
-    "text": "Method\nDescribe the model and the numerical technique. Equations render with LaTeX:\n\ni\\hbar \\frac{\\partial \\psi}{\\partial t} = \\hat{H}\\psi\n\n# Paste key code snippets here, or link to the full notebook below.\nimport numpy as np"
+    "objectID": "projects/project-2.html#technique",
+    "href": "projects/project-2.html#technique",
+    "title": "Optimizing Tarik Skubal’s pitches with a differentiable flight model",
+    "section": "Technique",
+    "text": "Technique\nFlight model. The ball (mass m, radius r, cross-section A) feels gravity, drag and the Magnus force from spin \\boldsymbol\\omega:\n\nm\\,\\ddot{\\mathbf r} = m\\mathbf g \\;-\\; \\tfrac12 \\rho C_D A\\, |\\mathbf v|\\,\\mathbf v\n\\;+\\; \\tfrac12 \\rho\\, C_L(S)\\, A\\, |\\mathbf v|^2\\, \\frac{\\boldsymbol\\omega \\times \\mathbf v}{|\\boldsymbol\\omega \\times \\mathbf v|},\n\\qquad S = \\frac{r\\,|\\boldsymbol\\omega|}{|\\mathbf v|}.\n\nThe lift coefficient C_L(S) is the bilinear fit to wind-tunnel and trajectory data of Sawicki, Hubbard & Stronge (Am. J. Phys. 71, 1152, 2003). Only the active part of the spin (the part not aligned with the direction of travel) makes movement, so each pitch’s spin is scaled by its measured active-spin fraction. I integrate the equations of motion with a fifth-order Runge–Kutta solver (Tsit5, diffrax) in 1 ms steps, from Skubal’s release point to the front of the plate.\nBreak is measured the way Statcast defines it: the plate crossing minus the crossing of the same release thrown with no spin, so only the spin-caused movement remains.\nReward. Each pitch type has a target. Fastballs aim for the strike zone. Breaking balls and the changeup aim for a “chase band” 1–6 inches outside the zone, where batters swing at balls. The reward is a smooth target score, minus a pull toward the target, plus a small bonus per inch of break:\n\nR = \\underbrace{T(\\text{plate crossing})}_{0\\ \\text{to}\\ 1} \\;-\\; 0.5\\, d_{\\text{target}} \\;+\\; 0.02 \\times \\text{break (in)}.\n\nThe bonus is small on purpose: 20 inches of break is worth less than missing the target.\nOptimization through the physics. Because the whole simulation is written in JAX, the gradient of the reward with respect to the five release settings flows through the ODE solver. I run Adam from 8 starting points at once (Skubal’s median pitch plus 7 random ones), each setting kept inside his own 5th–95th-percentile range by a sigmoid change of variables, and keep the best result.\nConsistency checks (all pass):\n\n\n\n\n\n\n\nCheck\nResult\n\n\n\n\nNo spin, no drag reproduces the exact projectile solution\nmax error 0.003 mm\n\n\nHalving the time step\nplate crossing moves 0.0001 in\n\n\nBackspin rises, topspin drops\n+20.7 in vs −22.9 in\n\n\nLeft/right mirror symmetry\nidentical movement, mirrored\n\n\nAutodiff gradient vs finite differences\nwithin 3% (float32)"
   },
   {
     "objectID": "projects/project-2.html#results",
     "href": "projects/project-2.html#results",
-    "title": "Project 2: Title goes here",
+    "title": "Optimizing Tarik Skubal’s pitches with a differentiable flight model",
     "section": "Results",
-    "text": "Results\nAdd figures with ![Caption](figures/plot.png) (create a figures/ folder next to this file)."
+    "text": "Results\n\n1. How well does the physics match Skubal?\nWith no fitted parameters, I simulated Skubal’s median pitch of each type and compared its movement with his measured Statcast movement.\n\n\n\nModel (open) vs measured (filled) movement for each of Skubal’s pitches. RMS miss: 6.4 inches.\n\n\n\n\n\n\n\n\n\n\n\nPitch\nModel H / V break (in)\nMeasured H / V break (in)\nMiss (in)\n\n\n\n\nFour-seam fastball\n7.6 / 16.9\n3.5 / 17.0\n4.1\n\n\nSinker\n7.8 / 15.9\n13.1 / 13.6\n5.7\n\n\nChangeup\n11.2 / 11.4\n14.9 / 6.7\n6.0\n\n\nSlider\n−0.7 / 9.7\n−3.2 / 4.8\n5.5\n\n\nCurveball\n−9.4 / −13.1\n−4.7 / −5.0\n9.3\n\n\n\nThe model gets the shape right: fastball “rise”, the sinker and changeup running to the arm side, and the curveball dropping. It nails the fastball’s vertical break (16.9 vs 17.0 in). The biggest misses follow a pattern:\n\nThe model under-predicts the sinker’s and changeup’s arm-side run. Those pitches are known to get extra movement from seam effects on the airflow, which a pure Magnus model leaves out. The gap shows up directly in the data: the direction the ball actually moved differs from Statcast’s measured spin axis by about 18° for the sinker and 21° for the changeup (30° for the slider). Pure Magnus force always pushes along the spin axis, so it can’t produce that difference.\nIt over-predicts the curveball’s drop, which suggests a single lift-coefficient curve overstates how much of that pitch’s spin is useful.\n\n\n\n2. Optimized pitches\n\n\n\nSkubal’s five optimized pitches from release to the plate. The fastball and sinker finish in the zone; the changeup, slider and curveball finish in the chase band just outside it.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nPitch\nTarget\nSpeed (mph)\nTotal spin (rpm)\nH / V break (in)\nOn target\nStill on target with release noise\n\n\n\n\nFour-seam fastball\nzone\n95.8\n2,498\n0.4 / 19.6\nyes\n89%\n\n\nSinker\nzone\n95.6\n2,382\n14.5 / 11.7\nyes\n88%\n\n\nChangeup\nchase\n89.6\n1,687\n14.4 / 5.5\nyes\n30%\n\n\nSlider\nchase\n87.6\n2,355\n−5.1 / 9.2\nyes\n33%\n\n\nCurveball\nchase\n79.3\n2,648\n−3.4 / −16.6\nyes\n28%\n\n\n\n“Release noise” means 200 releases varied by about 1 mph and 0.5°.\nInteractive 3D animations of the optimized pitches (drag to rotate, scroll to zoom):\n\nFour-seamerSinkerChangeupSliderCurveball\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nWhat the optimizer found:\n\nSpin rate went to the top of Skubal’s range for three of five pitches (fastball, slider and curveball). More spin means more Magnus force, so there the answer is set by his physical limits, not by a trade-off.\nThe fastball came out slower than his median (95.8 vs 97.6 mph). A slower pitch spends more time in the air, so the same spin bends it further. The reward doesn’t value velocity itself, which is a real limitation: in a game, speed matters on its own.\nZone pitches are robust; chase pitches are not. With small release errors, the fastball and sinker still land in the zone about 88% of the time, but the chase pitches hit their 5-inch-wide band only about 30% of the time. Pitching to the edges takes far more precision.\nWhen every pitch is told to target the zone instead, each one still finds a strike, with 84–89% robustness."
   },
   {
     "objectID": "projects/project-2.html#discussion-and-next-steps",
     "href": "projects/project-2.html#discussion-and-next-steps",
-    "title": "Project 2: Title goes here",
+    "title": "Optimizing Tarik Skubal’s pitches with a differentiable flight model",
     "section": "Discussion and next steps",
-    "text": "Discussion and next steps\nWhat worked, what didn’t, and what you’d do with more time."
+    "text": "Discussion and next steps\nA three-force model with no fitted parameters predicts a real pitcher’s movement to within about 6 inches, and gradients taken straight through the ODE solver make it a practical optimizer. The main gaps are physical: seam effects on sinkers and changeups, and spin-efficiency estimates for breaking balls.\nNext steps:\n\nfit one spin-efficiency factor per pitch, then check it on a second pitcher;\nadd velocity and pitch-to-pitch tunneling to the reward;\ncompare gradient descent with Bayesian optimization, simulated annealing and a genetic algorithm (all already implemented in the code’s compare mode)."
   },
   {
-    "objectID": "projects/project-2.html#code",
-    "href": "projects/project-2.html#code",
-    "title": "Project 2: Title goes here",
-    "section": "Code",
-    "text": "Code\nFull code: COMP2026 repository"
+    "objectID": "projects/project-2.html#how-to-run-it",
+    "href": "projects/project-2.html#how-to-run-it",
+    "title": "Optimizing Tarik Skubal’s pitches with a differentiable flight model",
+    "section": "How to run it",
+    "text": "How to run it\nEverything is in one file, MLB_Pitch_Optimization.py. Running it with no arguments performs the full analysis.\n1. Install the requirements. You need Python 3.11 or newer.\npip install jax diffrax optax numpy pandas matplotlib pybaseball plotly\npybaseball downloads the Statcast data and plotly draws the 3D animations. If either is missing, the script says so and skips that step instead of crashing.\n2. Run it. Put the file in an empty folder, then press Run in VS Code or type:\npython3 MLB_Pitch_Optimization.py\nThe first run downloads the full 2025 MLB season from Statcast, one month at a time, into a data/ folder. That takes a while. Later runs reuse the download, and the full analysis then takes about 4 minutes.\n3. What it does. The default run goes through six steps in order:\n\nDownloads 2025 Statcast pitch data, or reuses it.\nRuns the self-tests: the no-spin, no-drag projectile limit, time-step convergence, spin direction, left/right mirror symmetry, and autodiff gradients against finite differences.\nCompares the model with Skubal’s measured movement (no fitted parameters).\nOptimizes his pitches with fastballs aimed at the zone and the other pitches aimed at the chase band.\nOptimizes them again with every pitch aimed at the zone.\nWrites a 3D animation of each optimized pitch and opens it in the browser.\n\n4. What you get.\n\n\n\n\n\n\n\nFile\nContents\n\n\n\n\nsummary.md\nAll results in one place: self-tests, physics check, both optimization tables\n\n\nskubal_check.csv, skubal_check.png\nModel vs measured movement for each pitch\n\n\nskubal_results.csv\nOptimized pitches, chase version\n\n\nskubal_results_zone.csv\nOptimized pitches, zone version\n\n\nskubal_FF.html and so on\nInteractive 3D animation of each pitch\n\n\n\nOther modes. You can also run a single step:\n\n\n\n\n\n\n\nCommand\nWhat it does\n\n\n\n\npython3 MLB_Pitch_Optimization.py selftest\nPhysics and numerics self-tests only\n\n\npython3 MLB_Pitch_Optimization.py skubal-check\nModel vs Skubal’s measured movement\n\n\npython3 MLB_Pitch_Optimization.py skubal\nOptimize Skubal’s pitches (add --zone to aim every pitch at the zone)\n\n\npython3 MLB_Pitch_Optimization.py skubal-viz\n3D animations of his optimized pitches\n\n\npython3 MLB_Pitch_Optimization.py optimize\nOptimize every pitch type for a generic pitcher\n\n\npython3 MLB_Pitch_Optimization.py compare\nCompare Adam with Bayesian, annealing, genetic and random search (needs scipy and scikit-optimize)\n\n\npython3 MLB_Pitch_Optimization.py explore\nInteractive menu: simulate one pitch, sweep one input, or animate"
+  },
+  {
+    "objectID": "projects/project-2.html#how-this-was-built",
+    "href": "projects/project-2.html#how-this-was-built",
+    "title": "Optimizing Tarik Skubal’s pitches with a differentiable flight model",
+    "section": "How this was built",
+    "text": "How this was built\nAs in the course’s agentic sessions, I directed the project and Claude Code wrote most of the code. I chose the questions, the pitcher and the targets, ran it on real Statcast data and interpreted the results. Each stage has a consistency check (table above), and the physics check against Skubal’s measured movement involves no fitting.\nData: MLB Statcast (via pybaseball) and Baseball Savant."
   },
   {
     "objectID": "projects/project-3.html",
